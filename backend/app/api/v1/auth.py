@@ -1,0 +1,49 @@
+from datetime import timedelta
+import sqlite3
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from ...core.config import settings
+from ...core.security import create_access_token, verify_password
+from ...db import fetch_user_by_username, get_connection
+from ...dependencies import get_current_user
+from ...schemas.auth import LoginRequest, Token, User, UserInDB
+
+router = APIRouter(prefix="/v1/auth", tags=["auth"])
+
+
+def get_user(username: str, connection: sqlite3.Connection) -> UserInDB | None:
+    """Load a user from the SQLite database by username."""
+    row = fetch_user_by_username(connection, username)
+    if row is None:
+        return None
+    return UserInDB(
+        username=row["username"],
+        full_name=row["full_name"],
+        hashed_password=row["hashed_password"],
+        role=row["role"],
+    )
+
+
+@router.post("/token", response_model=Token)
+async def login_for_access_token(
+    login: LoginRequest, connection: sqlite3.Connection = Depends(get_connection)
+):
+    user = get_user(login.username, connection)
+    if not user or not verify_password(login.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.username, "role": user.role}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.get("/me", response_model=User)
+async def read_users_me(current_user: User = Depends(get_current_user)):
+    """Return the authenticated user profile."""
+    return current_user

@@ -15,16 +15,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import base64
-import hashlib
 import logging
-import secrets
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.core.security import get_password_hash
+
 LOGGER = logging.getLogger(__name__)
-PBKDF2_ITERATIONS = 390_000
 
 
 @dataclass(frozen=True)
@@ -59,18 +57,6 @@ def parse_args() -> argparse.Namespace:
         help="Clear existing rows before inserting the default users.",
     )
     return parser.parse_args()
-
-
-def hash_password(password: str, salt: bytes | None = None) -> str:
-    """Hash a password using PBKDF2-HMAC-SHA256.
-
-    The output format is `pbkdf2_sha256$<iterations>$<salt>$<hash>`.
-    """
-    salt_bytes = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_bytes, PBKDF2_ITERATIONS)
-    salt_text = base64.urlsafe_b64encode(salt_bytes).decode("ascii").rstrip("=")
-    digest_text = base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
-    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt_text}${digest_text}"
 
 
 def connect(db_path: Path) -> sqlite3.Connection:
@@ -111,7 +97,7 @@ def seed_users(db_path: Path, reset: bool = False) -> int:
             reset_table(connection)
 
         for user in DEFAULT_USERS:
-            hashed_password = hash_password(user.password)
+            hashed_password = get_password_hash(user.password)
             cursor = connection.execute(
                 """
                 INSERT OR IGNORE INTO user (username, full_name, hashed_password, role)

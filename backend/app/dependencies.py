@@ -1,0 +1,30 @@
+from typing import Optional
+import sqlite3
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+
+from .core.security import decode_access_token
+from .db import fetch_user_by_username, get_connection
+from .schemas.auth import User
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/v1/auth/token")
+
+
+def get_current_user(
+    token: str = Depends(oauth2_scheme), connection: sqlite3.Connection = Depends(get_connection)
+) -> Optional[User]:
+    try:
+        payload = decode_access_token(token)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials"
+        )
+    username: str = payload.get("sub")
+    role: str = payload.get("role")
+    if username is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing user in token")
+    db_user = fetch_user_by_username(connection, username)
+    if db_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    return User(username=username, full_name=db_user["full_name"], role=role)
