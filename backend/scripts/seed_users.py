@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""Seed the local SQLite database with initial users.
-
-This script is standalone: it does not import the FastAPI app or `app/core`.
-It creates a `user` table compatible with the current model shape and inserts
-three starter users if they are missing.
-
-Usage:
-
-    python backend/scripts/seed_users.py
-    python backend/scripts/seed_users.py --db-path /tmp/dev.db
-    python backend/scripts/seed_users.py --reset
-"""
-
 from __future__ import annotations
 
 import argparse

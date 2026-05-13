@@ -4,7 +4,10 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ...core.security import get_password_hash
+from ...core.policy import policy_service
 from ...db import fetch_user_by_username, get_connection, insert_user, list_users
+from ...dependencies import get_current_user
+from ...schemas.auth import User as AuthUser
 from ...schemas.user import UserCreate, UserRead
 
 router = APIRouter(prefix="/v1/users", tags=["users"])
@@ -30,7 +33,18 @@ def create_user(
 
 
 @router.get("/", response_model=List[UserRead])
-def list_users_endpoint(connection: sqlite3.Connection = Depends(get_connection)) -> List[UserRead]:
-    """Return all users stored in the project database."""
+def list_users_endpoint(
+    connection: sqlite3.Connection = Depends(get_connection),
+    current_user: AuthUser = Depends(get_current_user),
+) -> List[UserRead]:
+    """Return all users stored in the project database.
+
+    Access is guarded by the DB-backed policy table. If the caller's role is not
+    allowed to list users a `403` is returned.
+    """
+    allowed = policy_service.is_allowed(current_user.role, "user_management")
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to list users")
+
     rows = list_users(connection)
     return [UserRead(username=row["username"], full_name=row["full_name"], role=row["role"]) for row in rows]

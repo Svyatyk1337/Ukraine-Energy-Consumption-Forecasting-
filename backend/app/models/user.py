@@ -1,9 +1,3 @@
-"""Lightweight user record used for database-oriented code paths.
-
-The runtime backend uses sqlite3 helpers rather than an ORM, so this module
-provides a small typed record shape instead of a table-mapped class.
-"""
-
 from dataclasses import dataclass
 
 

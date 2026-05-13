@@ -1,10 +1,3 @@
-"""SQLite helpers for the project-local application database.
-
-The backend uses a small SQLite database in `data/dev.db` for development and
-seeding. This module centralizes connection handling and the user-table access
-helpers used by the auth and users endpoints.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -26,6 +19,15 @@ CREATE TABLE IF NOT EXISTS user (
 )
 """
 
+ROLE_PERMISSION_SQL = """
+CREATE TABLE IF NOT EXISTS role_permission (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role TEXT NOT NULL,
+    resource TEXT NOT NULL,
+    action TEXT NOT NULL,
+    UNIQUE(role, resource, action)
+)
+"""
 
 def get_database_path() -> Path:
     """Return the project-local SQLite database path from configuration."""
@@ -62,6 +64,7 @@ def init_db() -> None:
     """Create the tables required by the application if they are missing."""
     with _connect() as connection:
         connection.execute(USER_TABLE_SQL)
+        connection.execute(ROLE_PERMISSION_SQL)
         connection.commit()
     logger.info("Database initialized successfully at %s", get_database_path())
 
