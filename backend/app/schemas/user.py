@@ -1,5 +1,3 @@
-"""User schemas for database-backed create and read operations."""
-
 from pydantic import BaseModel, Field
 
 
