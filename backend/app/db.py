@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS role_permission (
 )
 """
 
+ROLE_FEATURE_PERMISSION_SQL = """
+CREATE TABLE IF NOT EXISTS role_feature_permission (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role TEXT NOT NULL,
+    feature TEXT NOT NULL,
+    UNIQUE(role, feature)
+)
+"""
+
 def get_database_path() -> Path:
     """Return the project-local SQLite database path from configuration."""
     database_url = settings.DATABASE_URL
@@ -65,6 +74,7 @@ def init_db() -> None:
     with _connect() as connection:
         connection.execute(USER_TABLE_SQL)
         connection.execute(ROLE_PERMISSION_SQL)
+        connection.execute(ROLE_FEATURE_PERMISSION_SQL)
         connection.commit()
     logger.info("Database initialized successfully at %s", get_database_path())
 

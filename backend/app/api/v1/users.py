@@ -20,7 +20,7 @@ def create_user(
     current_user: AuthUser = Depends(get_current_user),
 ) -> UserRead:
     """Create a new user in the project database."""
-    allowed = policy_service.is_allowed(current_user.role, "user_management")
+    allowed = policy_service.is_allowed(current_user.role, "user_management", connection=connection)
     if not allowed:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to create users")
 
@@ -48,7 +48,7 @@ def list_users_endpoint(
     Access is guarded by the DB-backed policy table. If the caller's role is not
     allowed to list users a `403` is returned.
     """
-    allowed = policy_service.is_allowed(current_user.role, "user_management")
+    allowed = policy_service.is_allowed(current_user.role, "user_management", connection=connection)
     if not allowed:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to list users")
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import sqlite3
 from typing import Any
 
 ROLES = ("public", "researcher", "analyst", "planner", "operator")
@@ -127,12 +128,44 @@ class PolicyService:
             return "public"
         return role_key
 
-    def is_allowed(self, role: str | None, feature: str) -> bool:
+    def _ensure_default_permissions(self, connection: sqlite3.Connection) -> None:
+        cursor = connection.execute("SELECT COUNT(*) AS cnt FROM role_feature_permission")
+        count = int(cursor.fetchone()["cnt"])
+        if count > 0:
+            return
+
+        for feature, roles in FEATURE_PERMISSIONS.items():
+            for role in roles:
+                connection.execute(
+                    "INSERT OR IGNORE INTO role_feature_permission (role, feature) VALUES (?, ?)",
+                    (role, feature),
+                )
+        connection.commit()
+
+    def is_allowed(
+        self,
+        role: str | None,
+        feature: str,
+        connection: sqlite3.Connection | None = None,
+    ) -> bool:
         role_key = self.normalize_role(role)
+        if connection is not None:
+            self._ensure_default_permissions(connection)
+            cursor = connection.execute(
+                "SELECT 1 FROM role_feature_permission WHERE role = ? AND feature = ? LIMIT 1",
+                (role_key, feature),
+            )
+            return cursor.fetchone() is not None
+
         allowed_roles = FEATURE_PERMISSIONS.get(feature, set())
         return role_key in allowed_roles
 
-    def apply_policy(self, role: str | None, requested: dict[str, Any] | None = None) -> dict[str, Any]:
+    def apply_policy(
+        self,
+        role: str | None,
+        requested: dict[str, Any] | None = None,
+        connection: sqlite3.Connection | None = None,
+    ) -> dict[str, Any]:
         role_key = self.normalize_role(role)
         limits = ROLE_DATA_LIMITS[role_key]
         security = ROLE_SECURITY[role_key]
@@ -154,7 +187,7 @@ class PolicyService:
         }
         if requested_feature:
             result["feature"] = requested_feature
-            result["allowed"] = self.is_allowed(role_key, requested_feature)
+            result["allowed"] = self.is_allowed(role_key, requested_feature, connection=connection)
         return result
 
 

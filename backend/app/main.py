@@ -1,4 +1,5 @@
 from typing import Optional
+import sqlite3
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from pydantic import BaseModel
@@ -6,7 +7,7 @@ from pydantic import BaseModel
 from .api.v1 import auth as auth_router
 from .api.v1 import policy as policy_router
 from .core.policy import policy_service
-from .db import init_db
+from .db import get_connection, init_db
 from .dependencies import get_current_user_optional
 
 
@@ -34,11 +35,14 @@ def health() -> dict:
 def public_trends(
     feature: str = Query(default="aggregated_trends"),
     granularity: Optional[str] = Query(default=None),
+    connection: sqlite3.Connection = Depends(get_connection),
     user: Optional[User] = Depends(get_current_user_optional),
 ) -> dict:
     role = user.role if user else "public"
     policy_result = policy_service.apply_policy(
-        role, {"feature": feature, "granularity": granularity}
+        role,
+        {"feature": feature, "granularity": granularity},
+        connection=connection,
     )
     if not policy_result.get("allowed", False):
         raise HTTPException(
