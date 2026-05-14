@@ -18,9 +18,11 @@ def get_user(username: str, connection: sqlite3.Connection) -> UserInDB | None:
     row = fetch_user_by_username(connection, username)
     if row is None:
         return None
+    email = row["email"] if "email" in row.keys() else None
     return UserInDB(
         username=row["username"],
         full_name=row["full_name"],
+        email=email,
         hashed_password=row["hashed_password"],
         role=row["role"],
     )

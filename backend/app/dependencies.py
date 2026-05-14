@@ -31,7 +31,8 @@ async def get_current_user(
     db_user = await run_in_threadpool(fetch_user_by_username, connection, username)
     if db_user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    return User(username=username, full_name=db_user["full_name"], role=role)
+    email = db_user["email"] if "email" in db_user.keys() else None
+    return User(username=username, full_name=db_user["full_name"], email=email, role=role)
 
 
 async def get_current_user_optional(
@@ -59,4 +60,5 @@ async def get_current_user_optional(
     if db_user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-    return User(username=username, full_name=db_user["full_name"], role=role)
+    email = db_user["email"] if "email" in db_user.keys() else None
+    return User(username=username, full_name=db_user["full_name"], email=email, role=role)

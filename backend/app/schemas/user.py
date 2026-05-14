@@ -6,6 +6,7 @@ class UserBase(BaseModel):
 
     username: str
     full_name: str | None = None
+    email: str | None = None
     role: str
 
 

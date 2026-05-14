@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Generator
 
 from .core.config import settings
+from .core.default_users import upsert_default_users
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ CREATE TABLE IF NOT EXISTS user (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     full_name TEXT,
+    email TEXT UNIQUE,
     hashed_password TEXT NOT NULL,
     role TEXT NOT NULL
 )
@@ -76,6 +78,19 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
+def _ensure_user_email_column(connection: sqlite3.Connection) -> None:
+    cursor = connection.execute("PRAGMA table_info(user)")
+    columns = {str(row[1]) for row in cursor.fetchall()}
+    if "email" not in columns:
+        connection.execute("ALTER TABLE user ADD COLUMN email TEXT")
+    connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_user_email ON user(email)")
+
+
+def _user_has_email_column(connection: sqlite3.Connection) -> bool:
+    cursor = connection.execute("PRAGMA table_info(user)")
+    return any(str(row[1]) == "email" for row in cursor.fetchall())
+
+
 def get_connection() -> Generator[sqlite3.Connection, None, None]:
     """Yield a managed SQLite connection for FastAPI dependencies."""
     connection = _connect()
@@ -89,9 +104,11 @@ def init_db() -> None:
     """Create the tables required by the application if they are missing."""
     with _connect() as connection:
         connection.execute(USER_TABLE_SQL)
+        _ensure_user_email_column(connection)
         connection.execute(ROLE_PERMISSION_SQL)
         connection.execute(ROLE_FEATURE_PERMISSION_SQL)
         connection.execute(ROLE_DATA_LIMITS_SQL)
+        upsert_default_users(connection)
         connection.commit()
     logger.info("Database initialized successfully at %s", get_database_path())
 
@@ -100,18 +117,21 @@ def fetch_user_by_username(
     connection: sqlite3.Connection, username: str
 ) -> sqlite3.Row | None:
     """Return a user row by username, or `None` if it does not exist."""
-    cursor = connection.execute(
-        "SELECT id, username, full_name, hashed_password, role FROM user WHERE username = ?",
-        (username,),
-    )
+    if _user_has_email_column(connection):
+        query = "SELECT id, username, full_name, email, hashed_password, role FROM user WHERE username = ?"
+    else:
+        query = "SELECT id, username, full_name, hashed_password, role FROM user WHERE username = ?"
+    cursor = connection.execute(query, (username,))
     return cursor.fetchone()
 
 
 def list_users(connection: sqlite3.Connection) -> list[sqlite3.Row]:
     """Return all users ordered by username."""
-    cursor = connection.execute(
-        "SELECT id, username, full_name, hashed_password, role FROM user ORDER BY username"
-    )
+    if _user_has_email_column(connection):
+        query = "SELECT id, username, full_name, email, hashed_password, role FROM user ORDER BY username"
+    else:
+        query = "SELECT id, username, full_name, hashed_password, role FROM user ORDER BY username"
+    cursor = connection.execute(query)
     return list(cursor.fetchall())
 
 
@@ -120,16 +140,26 @@ def insert_user(
     *,
     username: str,
     full_name: str | None,
+    email: str | None = None,
     hashed_password: str,
     role: str,
 ) -> sqlite3.Row:
     """Insert a new user and return the created row."""
     connection.execute(
-        """
-        INSERT INTO user (username, full_name, hashed_password, role)
-        VALUES (?, ?, ?, ?)
-        """,
-        (username, full_name, hashed_password, role),
+        (
+            """
+            INSERT INTO user (username, full_name, email, hashed_password, role)
+            VALUES (?, ?, ?, ?, ?)
+            """
+            if _user_has_email_column(connection)
+            else """
+            INSERT INTO user (username, full_name, hashed_password, role)
+            VALUES (?, ?, ?, ?)
+            """
+        ),
+        (username, full_name, email, hashed_password, role)
+        if _user_has_email_column(connection)
+        else (username, full_name, hashed_password, role),
     )
     connection.commit()
     row = fetch_user_by_username(connection, username)

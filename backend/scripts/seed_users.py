@@ -4,29 +4,11 @@ from __future__ import annotations
 import argparse
 import logging
 import sqlite3
-from dataclasses import dataclass
 from pathlib import Path
 
-from app.core.security import get_password_hash
+from backend.app.core.default_users import DEFAULT_USERS, upsert_default_users
 
 LOGGER = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class SeedUser:
-    """User record used for initial database seeding."""
-
-    username: str
-    full_name: str
-    role: str
-    password: str
-
-
-DEFAULT_USERS = (
-    SeedUser("alice", "Alice Operator", "operator", "operatorpass"),
-    SeedUser("bob", "Bob Analyst", "analyst", "analystpass"),
-    SeedUser("carol", "Carol Researcher", "researcher", "researchpass"),
-)
 
 
 def parse_args() -> argparse.Namespace:
@@ -76,39 +58,27 @@ def reset_table(connection: sqlite3.Connection) -> None:
 def seed_users(db_path: Path, reset: bool = False) -> int:
     """Seed the database and return the number of newly inserted users."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    inserted = 0
 
     with connect(db_path) as connection:
         ensure_schema(connection)
         if reset:
             reset_table(connection)
 
+        upsert_default_users(connection)
         for user in DEFAULT_USERS:
-            hashed_password = get_password_hash(user.password)
-            cursor = connection.execute(
-                """
-                INSERT OR IGNORE INTO user (username, full_name, hashed_password, role)
-                VALUES (?, ?, ?, ?)
-                """,
-                (user.username, user.full_name, hashed_password, user.role),
-            )
-            if cursor.rowcount == 1:
-                inserted += 1
-                LOGGER.info("Created user %s (%s)", user.username, user.role)
-            else:
-                LOGGER.info("User %s already exists; skipping", user.username)
+            LOGGER.info("Ensured user %s (%s)", user.username, user.role)
 
         connection.commit()
 
-    return inserted
+    return len(DEFAULT_USERS)
 
 
 def main() -> None:
     """CLI entry point."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = parse_args()
-    created = seed_users(args.db_path, reset=args.reset)
-    LOGGER.info("Seed complete. Created %s new user(s). Database: %s", created, args.db_path)
+    ensured = seed_users(args.db_path, reset=args.reset)
+    LOGGER.info("Seed complete. Ensured %s default user(s). Database: %s", ensured, args.db_path)
 
 
 if __name__ == "__main__":
