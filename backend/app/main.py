@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from .api.v1 import auth as auth_router
 from .api.v1 import policy as policy_router
+from .api.v1 import models as models_router
 from .core.policy import policy_service
 from .db import get_connection, init_db
 from .dependencies import get_current_user_optional
@@ -62,6 +63,7 @@ def public_trends(
 
 app.include_router(auth_router.router)
 app.include_router(policy_router.router)
+app.include_router(models_router.router)
 from .api.v1 import admin_policy as admin_policy_router
 app.include_router(admin_policy_router.router)
 from .api.v1 import users as users_router
