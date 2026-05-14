@@ -15,16 +15,24 @@ router = APIRouter(prefix="/v1/admin/policy", tags=["admin:policy"])
 
 
 def ensure_admin(user):
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient role for admin operations (admin required)",
+        )
+
+
+def ensure_admin_or_operator(user):
     if user.role not in ("admin", "operator"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Insufficient role for admin operations",
+            detail="Insufficient role for admin read operations (operator or admin required)",
         )
 
 
 @router.get("/features", response_model=list[FeatureOut])
 def list_features(db: Session = Depends(get_db), user=Depends(get_current_user)):
-    ensure_admin(user)
+    ensure_admin_or_operator(user)
     rows = db.query(RoleFeaturePermission).order_by(RoleFeaturePermission.id).all()
     return [FeatureOut(id=r.id, role=r.role, feature=r.feature) for r in rows]
 
@@ -60,7 +68,7 @@ def delete_feature(feature_id: int, db: Session = Depends(get_db), user=Depends(
 
 @router.get("/limits", response_model=list[DataLimitOut])
 def list_limits(db: Session = Depends(get_db), user=Depends(get_current_user)):
-    ensure_admin(user)
+    ensure_admin_or_operator(user)
     rows = db.query(RoleDataLimits).order_by(RoleDataLimits.id).all()
     return [DataLimitOut(**{**r.__dict__}) for r in rows]
 
