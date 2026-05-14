@@ -62,6 +62,8 @@ def public_trends(
 
 app.include_router(auth_router.router)
 app.include_router(policy_router.router)
+from .api.v1 import admin_policy as admin_policy_router
+app.include_router(admin_policy_router.router)
 from .api.v1 import users as users_router
 
 app.include_router(users_router.router)
