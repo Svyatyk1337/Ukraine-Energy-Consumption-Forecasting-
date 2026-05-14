@@ -56,139 +56,153 @@ export const PlaygroundPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {/* Header */}
-      <header className="bg-white shadow">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+      <header className="bg-white/5 backdrop-blur-md border-b border-white/10 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Model Playground</h1>
-            <p className="text-gray-600 text-sm">Welcome, {user?.username} ({user?.role})</p>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">🧪 Model Playground</h1>
+            <p className="text-gray-400 text-sm mt-1">👤 {user?.username} • 🏷️ {user?.role}</p>
           </div>
           <button
             onClick={logout}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
+            className="px-6 py-2 bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-red-500/50 transition transform hover:scale-105 duration-200"
           >
-            Вихід
+            🚪 Вихід
           </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Controls */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Параметри прогнозу</h2>
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Controls Card */}
+          <div className="lg:col-span-2">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl shadow-xl p-8 hover:border-white/20 transition">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                <span>⚙️</span> Параметри прогнозу
+              </h2>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Модель
-                </label>
-                <select
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                >
-                  {models.map((model) => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Кількість прикладів: {instanceCount}
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="10"
-                  value={instanceCount}
-                  onChange={(e) => setInstanceCount(parseInt(e.target.value))}
-                  className="w-full"
-                />
-              </div>
-
-              <p className="text-sm text-gray-600 p-3 bg-blue-50 rounded">
-                💡 Генеруються {instanceCount} випадкових прикладів з {selectedModel === 'daily_mapie_model' ? '19' : '47'} ознаками
-              </p>
-
-              {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                  {error}
+              <div className="space-y-6">
+                {/* Model Selection */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-300 mb-2">
+                    🤖 Модель
+                  </label>
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:ring-2 focus:ring-blue-400 focus:border-transparent outline-none transition"
+                  >
+                    {models.map((model) => (
+                      <option key={model} value={model} className="bg-slate-900">
+                        {model}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
 
-              <button
-                onClick={handlePredict}
-                disabled={loading || !selectedModel}
-                className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? 'Обробка...' : 'Запустити прогноз'}
-              </button>
+                {/* Instance Count Slider */}
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="text-sm font-semibold text-gray-300">
+                      📊 Кількість прикладів: <span className="text-blue-400">{instanceCount}</span>
+                    </label>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={instanceCount}
+                    onChange={(e) => setInstanceCount(parseInt(e.target.value))}
+                    className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                  />
+                </div>
+
+                {/* Features Info */}
+                <div className="p-4 bg-blue-500/10 border border-blue-400/30 rounded-lg">
+                  <p className="text-sm text-gray-300">
+                    💡 Генеруються <span className="font-semibold text-blue-300">{instanceCount}</span> випадкових прикладів з <span className="font-semibold text-blue-300">{selectedModel === 'daily_mapie_model' ? '19' : '47'}</span> ознаками
+                  </p>
+                </div>
+
+                {/* Error Message */}
+                {error && (
+                  <div className="p-4 bg-red-500/10 border border-red-400/30 rounded-lg text-sm text-red-300">
+                    ⚠️ {error}
+                  </div>
+                )}
+
+                {/* Predict Button */}
+                <button
+                  onClick={handlePredict}
+                  disabled={loading || !selectedModel}
+                  className="w-full py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-bold rounded-lg hover:shadow-lg hover:shadow-purple-500/50 transition disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 duration-200 flex items-center justify-center gap-2"
+                >
+                  {loading ? '⏳ Обробка...' : '🚀 Запустити прогноз'}
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Results */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Результати</h2>
+          {/* Stats Sidebar */}
+          <div className="space-y-6">
+            {/* Models Card */}
+            <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/10 border border-blue-400/30 rounded-2xl p-6">
+              <p className="text-gray-400 text-sm mb-2">📦 Активних моделей</p>
+              <p className="text-3xl font-bold text-blue-300">{models.length}</p>
+            </div>
 
-            {predictions ? (
-              <div className="space-y-3">
-                <p className="text-sm text-gray-600">
-                  Отримано {predictions.length} прогнозів
+            {/* Predictions Card */}
+            <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-400/30 rounded-2xl p-6">
+              <p className="text-gray-400 text-sm mb-2">📈 Прогнозів</p>
+              <p className="text-3xl font-bold text-purple-300">{predictions?.length || 0}</p>
+            </div>
+
+            {/* Role Card */}
+            <div className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 border border-pink-400/30 rounded-2xl p-6">
+              <p className="text-gray-400 text-sm mb-2">👥 Ваша роль</p>
+              <p className="text-lg font-semibold text-pink-300 capitalize">{user?.role}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Results */}
+        {predictions && (
+          <div className="mt-8">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl shadow-xl p-8">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                <span>📊</span> Результати прогнозу
+              </h2>
+
+              <div className="space-y-4">
+                <p className="text-gray-300">
+                  ✅ Отримано <span className="font-semibold text-green-300">{predictions.length}</span> успішних прогнозів
                 </p>
-                <div className="max-h-96 overflow-y-auto">
+                <div className="max-h-96 overflow-y-auto rounded-lg border border-white/10">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-100">
+                    <thead className="bg-white/5 sticky top-0 border-b border-white/10">
                       <tr>
-                        <th className="px-3 py-2 text-left">Index</th>
-                        <th className="px-3 py-2 text-right">Прогноз</th>
+                        <th className="px-4 py-3 text-left text-gray-300 font-semibold">№</th>
+                        <th className="px-4 py-3 text-right text-gray-300 font-semibold">Прогноз</th>
+                        <th className="px-4 py-3 text-right text-gray-300 font-semibold">Округлено</th>
                       </tr>
                     </thead>
                     <tbody>
                       {predictions.map((pred, idx) => (
-                        <tr key={idx} className="border-b hover:bg-gray-50">
-                          <td className="px-3 py-2">{idx}</td>
-                          <td className="px-3 py-2 text-right font-semibold">
-                            {pred.toFixed(2)}
-                          </td>
+                        <tr key={idx} className="border-b border-white/5 hover:bg-white/5 transition">
+                          <td className="px-4 py-3 text-gray-300">{idx + 1}</td>
+                          <td className="px-4 py-3 text-right text-blue-300 font-mono">{pred.toFixed(6)}</td>
+                          <td className="px-4 py-3 text-right text-purple-300 font-semibold">{pred.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               </div>
-            ) : (
-              <p className="text-gray-500 text-center py-8">
-                Запустіть прогноз, щоб побачити результати
-              </p>
-            )}
+            </div>
           </div>
-        </div>
-
-        {/* Stats */}
-        <div className="mt-8 grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Активних моделей</p>
-            <p className="text-2xl font-bold text-blue-600">{models.length}</p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Прогнозів</p>
-            <p className="text-2xl font-bold text-purple-600">
-              {predictions?.length || 0}
-            </p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Ваша роль</p>
-            <p className="text-2xl font-bold text-green-600 capitalize">
-              {user?.role}
-            </p>
-          </div>
-        </div>
+        )}
       </main>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { TokenResponse, UserProfile, PredictResponse } from '../types/index';
+import type { TokenResponse, UserProfile, PredictResponse } from '../../types/index';
 
 const API_BASE = 'http://127.0.0.1:8000';
 

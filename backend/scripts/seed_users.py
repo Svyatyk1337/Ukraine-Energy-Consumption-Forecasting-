@@ -23,9 +23,9 @@ class SeedUser:
 
 
 DEFAULT_USERS = (
-    SeedUser("alice", "Alice Admin", "admin", "admin123"),
-    SeedUser("bob", "Bob Analyst", "analyst", "pass456"),
-    SeedUser("carol", "Carol Viewer", "viewer", "secret789"),
+    SeedUser("alice", "Alice Operator", "operator", "operatorpass"),
+    SeedUser("bob", "Bob Analyst", "analyst", "analystpass"),
+    SeedUser("carol", "Carol Researcher", "researcher", "researchpass"),
 )
 
 
