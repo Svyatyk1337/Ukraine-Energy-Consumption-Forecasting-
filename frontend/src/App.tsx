@@ -3,6 +3,10 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
+import { PublicPage } from './pages/PublicPage';
+import { AnalystPage } from './pages/AnalystPage';
+import { PlannerPage } from './pages/PlannerPage';
+import { PortalNavigationPage } from './pages/PortalNavigationPage';
 import { useAuth } from './hooks/useAuth';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -28,7 +32,11 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/" element={<PortalNavigationPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/public" element={<PublicPage />} />
+          <Route path="/analyst" element={<AnalystPage />} />
+          <Route path="/planner" element={<PlannerPage />} />
           <Route
             path="/playground"
             element={
@@ -37,7 +45,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/" element={<Navigate to="/playground" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

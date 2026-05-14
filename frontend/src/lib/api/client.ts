@@ -92,6 +92,152 @@ export class ApiClient {
     }
     return response.json();
   }
+
+  // Public API
+  async getPublicOverview(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/public/overview`);
+    if (!response.ok) throw new Error('Failed to fetch public overview');
+    return response.json();
+  }
+
+  async getPublicWeeklyTrends(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/public/weekly_trends`);
+    if (!response.ok) throw new Error('Failed to fetch trends');
+    return response.json();
+  }
+
+  async getPublicSeasonalPatterns(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/public/seasonal_patterns`);
+    if (!response.ok) throw new Error('Failed to fetch patterns');
+    return response.json();
+  }
+
+  async getPublicBaselineForecast(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/public/baseline_forecast`);
+    if (!response.ok) throw new Error('Failed to fetch forecast');
+    return response.json();
+  }
+
+  // Analyst API
+  async analystLogin(identifier: string, password: string): Promise<TokenResponse> {
+    const response = await fetch(`${API_BASE}/v1/analyst/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Analyst login failed');
+    }
+    const data = await response.json();
+    this.setToken(data.access_token);
+    return data;
+  }
+
+  async getAnalystDashboard(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/dashboard`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch analyst dashboard');
+    return response.json();
+  }
+
+  async exportAnalystCSV(): Promise<Blob> {
+    const response = await fetch(`${API_BASE}/v1/analyst/export/csv`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to export CSV');
+    return response.blob();
+  }
+
+  async analystPeltTune(min_size: number, jump: number): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/pelt_tune`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ min_size, jump }),
+    });
+    if (!response.ok) throw new Error('Failed to tune PELT');
+    return response.json();
+  }
+
+  // Planner API
+  async plannerLogin(username: string, password: string): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Planner login failed');
+    }
+    return response.json();
+  }
+
+  async plannerVerify2FA(session_id: string, code: string): Promise<TokenResponse> {
+    const response = await fetch(`${API_BASE}/v1/planner/auth/verify-2fa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id, code }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || '2FA verification failed');
+    }
+    const data = await response.json();
+    this.setToken(data.access_token);
+    return data;
+  }
+
+  async getPlannerDashboard(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/dashboard`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch planner dashboard');
+    return response.json();
+  }
+
+  async getPlannerMonitoring(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/monitoring/status`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch monitoring status');
+    return response.json();
+  }
+
+  async getPlannerForecast24h(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/forecast/24h`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch forecast');
+    return response.json();
+  }
+
+  async plannerScenario(scenario_params: any): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/scenarios/simulate`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(scenario_params),
+    });
+    if (!response.ok) throw new Error('Failed to simulate scenario');
+    return response.json();
+  }
+
+  async getPlannerReportWeekly(format: string = 'json'): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/reports/weekly?export_format=${format}`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch weekly report');
+    return format === 'pdf' ? response.blob() : response.json();
+  }
+
+  async getPlannerReportMonthly(format: string = 'json'): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/reports/monthly?export_format=${format}`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch monthly report');
+    return format === 'pdf' ? response.blob() : response.json();
+  }
 }
 
 export const apiClient = new ApiClient();
