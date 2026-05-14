@@ -70,7 +70,8 @@ def _connect() -> sqlite3.Connection:
     """Open a SQLite connection with row access by column name."""
     database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path)
+    # Allow connections to be used across threads from the web server.
+    connection = sqlite3.connect(database_path, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     return connection
 

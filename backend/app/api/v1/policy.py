@@ -6,7 +6,7 @@ from typing import Optional
 from ...core.policy import policy_service
 from ...schemas.auth import User
 from ...db import get_connection
-from ...dependencies import get_current_user
+from ...dependencies import get_current_user, get_current_user_optional
 
 router = APIRouter(prefix="/v1/policy", tags=["policy"])
 
@@ -18,7 +18,7 @@ async def check_policy(
     granularity: Optional[str] = None,
     feature: Optional[str] = None,
     connection: sqlite3.Connection = Depends(get_connection),
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_current_user_optional),
 ):
     role = user.role if user else "public"
     result = policy_service.apply_policy(
