@@ -46,6 +46,16 @@ class RoleDataLimits(Base):
     max_export_rows = Column(Integer, nullable=True)
 
 
+class User(Base):
+    __tablename__ = "user"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, nullable=False, unique=True, index=True)
+    full_name = Column(String, nullable=True)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, nullable=False)
+
+
 # Create tables if they don't exist (safe; existing sqlite tables preserved)
 def init_models() -> None:
     Base.metadata.create_all(bind=engine)
