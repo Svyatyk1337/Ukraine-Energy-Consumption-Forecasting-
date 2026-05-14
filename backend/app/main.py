@@ -1,24 +1,15 @@
-from typing import Optional
 from contextlib import asynccontextmanager
-from typing import Any
-import sqlite3
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from .api.v1 import auth as auth_router
 from .api.v1 import policy as policy_router
 from .api.v1 import models as models_router
-from .core.policy import policy_service
 from .db import get_connection, init_db
-from .dependencies import get_current_user_optional
-
-
-class User(BaseModel):
-    username: str
-    role: str
+from .api.v1 import public as public_router
+from .api.v1 import researcher as researcher_router
 
 
 @asynccontextmanager
@@ -46,39 +37,11 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/v1/public/trends")
-async def public_trends(
-    feature: str = Query(default="aggregated_trends"),
-    granularity: Optional[str] = Query(default=None),
-    connection: sqlite3.Connection = Depends(get_connection),
-    user: Optional[User] = Depends(get_current_user_optional),
-) -> dict[str, Any]:
-    role = user.role if user else "public"
-    policy_result = await run_in_threadpool(
-        policy_service.apply_policy,
-        role,
-        {"feature": feature, "granularity": granularity},
-        connection,
-    )
-    if not policy_result.get("allowed", False):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Role '{role}' is not allowed to access feature '{feature}'",
-        )
-
-    return {
-        "series": [],
-        "meta": {
-            "access": role,
-            "feature": feature,
-            "policy": policy_result,
-        },
-    }
-
-
 app.include_router(auth_router.router)
 app.include_router(policy_router.router)
 app.include_router(models_router.router)
+app.include_router(public_router.router)
+app.include_router(researcher_router.router)
 from .api.v1 import admin_policy as admin_policy_router
 app.include_router(admin_policy_router.router)
 from .api.v1 import users as users_router
