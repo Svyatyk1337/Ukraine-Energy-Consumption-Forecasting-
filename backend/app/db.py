@@ -38,6 +38,21 @@ CREATE TABLE IF NOT EXISTS role_feature_permission (
 )
 """
 
+ROLE_DATA_LIMITS_SQL = """
+CREATE TABLE IF NOT EXISTS role_data_limits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role TEXT NOT NULL UNIQUE,
+    delay_hours_min INTEGER NOT NULL,
+    delay_hours_max INTEGER NOT NULL,
+    granularity TEXT NOT NULL,
+    smoothing TEXT NOT NULL,
+    rounding TEXT NOT NULL,
+    max_query_period TEXT NOT NULL,
+    max_requests_per_hour INTEGER,
+    max_export_rows INTEGER
+)
+"""
+
 def get_database_path() -> Path:
     """Return the project-local SQLite database path from configuration."""
     database_url = settings.DATABASE_URL
@@ -75,6 +90,7 @@ def init_db() -> None:
         connection.execute(USER_TABLE_SQL)
         connection.execute(ROLE_PERMISSION_SQL)
         connection.execute(ROLE_FEATURE_PERMISSION_SQL)
+        connection.execute(ROLE_DATA_LIMITS_SQL)
         connection.commit()
     logger.info("Database initialized successfully at %s", get_database_path())
 

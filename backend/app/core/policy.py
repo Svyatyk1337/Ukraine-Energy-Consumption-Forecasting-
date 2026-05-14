@@ -142,6 +142,48 @@ class PolicyService:
                 )
         connection.commit()
 
+    def _ensure_default_data_limits(self, connection: sqlite3.Connection) -> None:
+        cursor = connection.execute("SELECT COUNT(*) AS cnt FROM role_data_limits")
+        count = int(cursor.fetchone()["cnt"])
+        if count > 0:
+            return
+
+        for role, limits in ROLE_DATA_LIMITS.items():
+            connection.execute(
+                "INSERT OR IGNORE INTO role_data_limits (role, delay_hours_min, delay_hours_max, granularity, smoothing, rounding, max_query_period, max_requests_per_hour, max_export_rows) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    role,
+                    limits.delay_hours_min,
+                    limits.delay_hours_max,
+                    limits.granularity,
+                    limits.smoothing,
+                    limits.rounding,
+                    limits.max_query_period,
+                    limits.max_requests_per_hour,
+                    limits.max_export_rows,
+                ),
+            )
+        connection.commit()
+
+    def _get_data_limits_from_db(self, connection: sqlite3.Connection, role_key: str) -> DataLimits | None:
+        cursor = connection.execute(
+            "SELECT delay_hours_min, delay_hours_max, granularity, smoothing, rounding, max_query_period, max_requests_per_hour, max_export_rows FROM role_data_limits WHERE role = ? LIMIT 1",
+            (role_key,),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        return DataLimits(
+            delay_hours_min=int(row["delay_hours_min"]),
+            delay_hours_max=int(row["delay_hours_max"]),
+            granularity=row["granularity"],
+            smoothing=row["smoothing"],
+            rounding=row["rounding"],
+            max_query_period=row["max_query_period"],
+            max_requests_per_hour=row["max_requests_per_hour"],
+            max_export_rows=row["max_export_rows"],
+        )
+
     def is_allowed(
         self,
         role: str | None,
@@ -168,6 +210,11 @@ class PolicyService:
     ) -> dict[str, Any]:
         role_key = self.normalize_role(role)
         limits = ROLE_DATA_LIMITS[role_key]
+        if connection is not None:
+            self._ensure_default_data_limits(connection)
+            db_limits = self._get_data_limits_from_db(connection, role_key)
+            if db_limits is not None:
+                limits = db_limits
         security = ROLE_SECURITY[role_key]
         requested = requested or {}
         requested_feature = requested.get("feature")
