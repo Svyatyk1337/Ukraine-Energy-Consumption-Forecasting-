@@ -30,7 +30,7 @@ def create_user(
     current_user = Depends(get_current_user),
 ) -> UserRead:
     """Create a new user using SQLAlchemy to avoid raw SQL and injection."""
-    allowed = policy_service.is_allowed(current_user.role, "user_management", connection=connection)
+    allowed = _can_manage_users(current_user, connection)
     if not allowed:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to create users")
 
