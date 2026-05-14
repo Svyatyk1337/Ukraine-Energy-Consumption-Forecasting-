@@ -76,9 +76,9 @@ export const LoginPage: React.FC = () => {
           <div className="mt-6 p-4 bg-blue-50 rounded-lg text-sm text-gray-600">
             <p className="font-semibold mb-2">Тестові облікові записи:</p>
             <ul className="space-y-1">
-              <li>👤 alice / admin123</li>
-              <li>👤 bob / pass456</li>
-              <li>👤 carol / secret789</li>
+              <li>👤 alice / operatorpass</li>
+              <li>👤 bob / analystpass</li>
+              <li>👤 carol / researchpass</li>
             </ul>
           </div>
         </div>

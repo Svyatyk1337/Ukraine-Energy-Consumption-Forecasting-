@@ -28,11 +28,12 @@ export const PlaygroundPage: React.FC = () => {
   }, []);
 
   const generateRandomData = () => {
+    // Determine feature count based on selected model
+    const featureCount = selectedModel === 'daily_mapie_model' ? 19 : 47;
     const instances: number[][] = [];
     for (let i = 0; i < instanceCount; i++) {
       const row: number[] = [];
-      // Generate 47 features for hourly model (adjust as needed)
-      for (let j = 0; j < 47; j++) {
+      for (let j = 0; j < featureCount; j++) {
         row.push(Math.random() * 1000);
       }
       instances.push(row);
@@ -112,7 +113,7 @@ export const PlaygroundPage: React.FC = () => {
               </div>
 
               <p className="text-sm text-gray-600 p-3 bg-blue-50 rounded">
-                💡 Генеруються {instanceCount} випадкових прикладів з 47 ознаками
+                💡 Генеруються {instanceCount} випадкових прикладів з {selectedModel === 'daily_mapie_model' ? '19' : '47'} ознаками
               </p>
 
               {error && (

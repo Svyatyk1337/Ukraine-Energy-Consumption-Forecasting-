@@ -1,4 +1,4 @@
-import type { TokenResponse, UserProfile, PredictResponse } from '../../types/index';
+import type { TokenResponse, UserProfile, PredictResponse } from '../types/index';
 
 const API_BASE = 'http://127.0.0.1:8000';
 
@@ -30,13 +30,10 @@ export class ApiClient {
   }
 
   async login(username: string, password: string): Promise<TokenResponse> {
-    const formData = new FormData();
-    formData.append('username', username);
-    formData.append('password', password);
-
     const response = await fetch(`${API_BASE}/v1/auth/token`, {
       method: 'POST',
-      body: formData,
+      headers: this.getHeaders(),
+      body: JSON.stringify({ username, password }),
     });
 
     if (!response.ok) {
