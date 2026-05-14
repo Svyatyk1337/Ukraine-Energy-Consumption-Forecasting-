@@ -9,6 +9,15 @@ from ...dependencies import get_current_user
 from ...models import get_db, User as DBUser
 from ...db import get_connection
 from ...schemas.user import UserCreate, UserRead
+from ...schemas.user import UserUpdate
+from ...core.security import get_password_hash
+
+
+def _can_manage_users(current_user, connection) -> bool:
+    # allow if admin, otherwise defer to policy table
+    if getattr(current_user, "role", None) == "admin":
+        return True
+    return policy_service.is_allowed(current_user.role, "user_management", connection=connection)
 
 router = APIRouter(prefix="/v1/users", tags=["users"])
 
@@ -43,9 +52,58 @@ def list_users_endpoint(
     current_user = Depends(get_current_user),
 ) -> List[UserRead]:
     """Return all users stored via SQLAlchemy. Access controlled via policy table."""
-    allowed = policy_service.is_allowed(current_user.role, "user_management", connection=connection)
+    allowed = _can_manage_users(current_user, connection)
     if not allowed:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to list users")
 
     rows = db.query(DBUser).order_by(DBUser.username).all()
     return [UserRead(username=r.username, full_name=r.full_name, role=r.role) for r in rows]
+
+
+@router.put("/{username}", response_model=UserRead)
+def update_user(
+    username: str,
+    payload: UserUpdate,
+    db: Session = Depends(get_db),
+    connection = Depends(get_connection),
+    current_user = Depends(get_current_user),
+):
+    """Update user's role, full_name, or password. Admins or roles with `user_management` allowed."""
+    allowed = _can_manage_users(current_user, connection)
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update users")
+
+    obj = db.query(DBUser).filter(DBUser.username == username).first()
+    if not obj:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    if payload.full_name is not None:
+        obj.full_name = payload.full_name
+    if payload.role is not None:
+        obj.role = payload.role
+    if payload.password is not None:
+        obj.hashed_password = get_password_hash(payload.password)
+
+    db.commit()
+    db.refresh(obj)
+    return UserRead(username=obj.username, full_name=obj.full_name, role=obj.role)
+
+
+@router.delete("/{username}", status_code=204)
+def delete_user(
+    username: str,
+    db: Session = Depends(get_db),
+    connection = Depends(get_connection),
+    current_user = Depends(get_current_user),
+):
+    """Delete user. Admins or roles with `user_management` allowed."""
+    allowed = _can_manage_users(current_user, connection)
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to delete users")
+
+    obj = db.query(DBUser).filter(DBUser.username == username).first()
+    if not obj:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    db.delete(obj)
+    db.commit()
+    return None

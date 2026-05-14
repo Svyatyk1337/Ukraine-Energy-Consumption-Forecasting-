@@ -17,3 +17,9 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     """User representation returned by API responses."""
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = None
+    role: str | None = None
+    password: str | None = None
