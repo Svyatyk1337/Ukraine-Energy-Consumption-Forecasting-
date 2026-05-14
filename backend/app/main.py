@@ -1,8 +1,11 @@
 from typing import Optional
+from contextlib import asynccontextmanager
+from typing import Any
 import sqlite3
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from .api.v1 import auth as auth_router
 from .api.v1 import policy as policy_router
@@ -17,33 +20,35 @@ class User(BaseModel):
     role: str
 
 
-app = FastAPI(title="Energy Forecasting API")
-
-
-@app.on_event("startup")
-def startup() -> None:
+@asynccontextmanager
+async def lifespan(_: FastAPI):
     """Initialize the local SQLite database before handling requests."""
-    init_db()
+    await run_in_threadpool(init_db)
+    yield
+
+
+app = FastAPI(title="Energy Forecasting API", lifespan=lifespan)
 
 
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok"}
 
 
 @app.get("/v1/public/trends")
-def public_trends(
+async def public_trends(
     feature: str = Query(default="aggregated_trends"),
     granularity: Optional[str] = Query(default=None),
     connection: sqlite3.Connection = Depends(get_connection),
     user: Optional[User] = Depends(get_current_user_optional),
-) -> dict:
+) -> dict[str, Any]:
     role = user.role if user else "public"
-    policy_result = policy_service.apply_policy(
+    policy_result = await run_in_threadpool(
+        policy_service.apply_policy,
         role,
         {"feature": feature, "granularity": granularity},
-        connection=connection,
+        connection,
     )
     if not policy_result.get("allowed", False):
         raise HTTPException(

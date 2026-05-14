@@ -1,8 +1,11 @@
 from typing import List
-from pydantic import BaseModel
+
+from pydantic import BaseModel, ConfigDict
 
 
 class ModelUpload(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     name: str
     model_b64: str
 

@@ -2,6 +2,7 @@ from datetime import timedelta
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 
 from ...core.config import settings
 from ...core.security import create_access_token, verify_password
@@ -29,8 +30,16 @@ def get_user(username: str, connection: sqlite3.Connection) -> UserInDB | None:
 async def login_for_access_token(
     login: LoginRequest, connection: sqlite3.Connection = Depends(get_connection)
 ):
-    user = get_user(login.username, connection)
-    if not user or not verify_password(login.password, user.hashed_password):
+    user = await run_in_threadpool(get_user, login.username, connection)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    password_ok = await run_in_threadpool(verify_password, login.password, user.hashed_password)
+    if not password_ok:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
