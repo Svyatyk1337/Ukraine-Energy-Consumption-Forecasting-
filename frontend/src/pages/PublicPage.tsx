@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../lib/api/client';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export const PublicPage: React.FC = () => {
+  const navigate = useNavigate();
   const [overview, setOverview] = useState<any>(null);
   const [trends, setTrends] = useState<any>(null);
   const [patterns, setPatterns] = useState<any>(null);
@@ -51,7 +53,21 @@ export const PublicPage: React.FC = () => {
             <span className="header-logo">EnergyML</span>
           </div>
           <h1 className="header-title">Публічна панель</h1>
-          <div style={{ width: '200px' }} />
+          <div className="header-nav">
+            <button 
+              onClick={() => navigate('/')}
+              className="nav-btn nav-btn-secondary"
+              title="Повернутися до портальних послуг"
+            >
+              ← Портали
+            </button>
+            <button 
+              onClick={() => navigate('/analyst')}
+              className="nav-btn"
+            >
+              Аналітик
+            </button>
+          </div>
         </div>
       </header>
 
@@ -307,6 +323,42 @@ export const PublicPage: React.FC = () => {
           font-weight: 500;
           color: #6A6A64;
           letter-spacing: 0.03em;
+        }
+
+        .header-nav {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .nav-btn {
+          padding: 7px 14px;
+          font-size: 12px;
+          font-weight: 500;
+          border: 1px solid #1A1A18;
+          background: transparent;
+          color: #1A1A18;
+          border-radius: 4px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          font-family: 'DM Sans', sans-serif;
+        }
+
+        .nav-btn:hover {
+          background: #1A1A18;
+          color: #F5F3EF;
+          transform: translateY(-1px);
+        }
+
+        .nav-btn-secondary {
+          border-color: #CCC;
+          color: #666;
+        }
+
+        .nav-btn-secondary:hover {
+          background: #666;
+          border-color: #666;
+          color: #F5F3EF;
         }
 
         /* Main */

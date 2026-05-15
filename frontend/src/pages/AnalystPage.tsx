@@ -1,7 +1,9 @@
  import React, { useState, useEffect } from 'react';
- import { apiClient } from '../lib/api/client';
+import { useNavigate } from 'react-router-dom';
+import { apiClient } from '../lib/api/client';
 
 export const AnalystPage: React.FC = () => {
+  const navigate = useNavigate();
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('access_token'));
   const [identifier, setIdentifier] = useState('bob');
   const [password, setPassword] = useState('analystpass');
@@ -258,11 +260,32 @@ export const AnalystPage: React.FC = () => {
             <span className="header-logo">EnergyML</span>
           </div>
           <h1 className="header-title">Аналітик</h1>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <button onClick={loadDashboard} className="refresh-btn" title="Оновити">
+          <div className="header-nav" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <button onClick={loadDashboard} className="nav-btn nav-btn-icon" title="Оновити">
               ↻
             </button>
-            <button onClick={handleLogout} className="logout-btn">
+            <button 
+              onClick={() => navigate('/')}
+              className="nav-btn nav-btn-secondary"
+              style={{ fontSize: '12px', padding: '7px 14px' }}
+            >
+              ← Портали
+            </button>
+            <button 
+              onClick={() => navigate('/public')}
+              className="nav-btn"
+              style={{ fontSize: '12px', padding: '7px 14px' }}
+            >
+              Публічна
+            </button>
+            <button 
+              onClick={() => navigate('/planner')}
+              className="nav-btn"
+              style={{ fontSize: '12px', padding: '7px 14px' }}
+            >
+              Планувальник
+            </button>
+            <button onClick={handleLogout} className="nav-btn nav-btn-logout">
               Вийти
             </button>
           </div>
@@ -505,6 +528,62 @@ export const AnalystPage: React.FC = () => {
           color: #B84040;
           border-color: #F5CECE;
           background: #FDF2F2;
+        }
+
+        .nav-btn {
+          padding: 7px 14px;
+          font-size: 12px;
+          font-weight: 500;
+          border: 1px solid #1A1A18;
+          background: transparent;
+          color: #1A1A18;
+          border-radius: 4px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          font-family: 'DM Sans', sans-serif;
+        }
+
+        .nav-btn:hover {
+          background: #1A1A18;
+          color: #F5F3EF;
+          transform: translateY(-1px);
+        }
+
+        .nav-btn-secondary {
+          border-color: #CCC;
+          color: #666;
+        }
+
+        .nav-btn-secondary:hover {
+          background: #666;
+          border-color: #666;
+          color: #F5F3EF;
+        }
+
+        .nav-btn-icon {
+          border: none;
+          background: transparent;
+          padding: 6px 12px;
+          min-width: unset;
+          width: auto;
+        }
+
+        .nav-btn-icon:hover {
+          background: #F5F3EF;
+          transform: rotate(180deg);
+          color: #1A1A18;
+        }
+
+        .nav-btn-logout {
+          background: #F5CECE;
+          border-color: #B84040;
+          color: #B84040;
+        }
+
+        .nav-btn-logout:hover {
+          background: #B84040;
+          border-color: #B84040;
+          color: #F5F3EF;
         }
 
         /* Main */
