@@ -128,6 +128,7 @@ def build_public_overview() -> dict[str, Any]:
             "hourly_points": int(len(hourly)),
             "daily_points": int(len(daily)),
             "weekly_points": int(len(weekly)),
+            "min_daily_consumption": float(daily.min()),
             "avg_daily_consumption": float(daily.mean()),
             "peak_daily_consumption": float(daily.max()),
         },

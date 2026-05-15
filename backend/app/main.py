@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
 from .api.v1 import auth as auth_router
+from .api.v1 import analyst as analyst_router
+from .api.v1 import planner as planner_router
 from .api.v1 import policy as policy_router
 from .api.v1 import models as models_router
 from .db import get_connection, init_db
@@ -38,6 +40,8 @@ async def health() -> dict[str, str]:
 
 
 app.include_router(auth_router.router)
+app.include_router(analyst_router.router)
+app.include_router(planner_router.router)
 app.include_router(policy_router.router)
 app.include_router(models_router.router)
 app.include_router(public_router.router)

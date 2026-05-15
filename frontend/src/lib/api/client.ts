@@ -101,19 +101,19 @@ export class ApiClient {
   }
 
   async getPublicWeeklyTrends(): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/public/weekly_trends`);
+    const response = await fetch(`${API_BASE}/v1/public/weekly-trends`);
     if (!response.ok) throw new Error('Failed to fetch trends');
     return response.json();
   }
 
   async getPublicSeasonalPatterns(): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/public/seasonal_patterns`);
+    const response = await fetch(`${API_BASE}/v1/public/seasonal-patterns`);
     if (!response.ok) throw new Error('Failed to fetch patterns');
     return response.json();
   }
 
-  async getPublicBaselineForecast(): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/public/baseline_forecast`);
+  async getPublicBaselineForecast(horizonWeeks: number = 12): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/public/forecast/baseline?horizon_weeks=${horizonWeeks}`);
     if (!response.ok) throw new Error('Failed to fetch forecast');
     return response.json();
   }
@@ -150,11 +150,11 @@ export class ApiClient {
     return response.blob();
   }
 
-  async analystPeltTune(min_size: number, jump: number): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/analyst/pelt_tune`, {
+  async analystPeltTune(penalty: number = 1.0, model: string = 'final_xgb_model'): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/analysis/pelt`, {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify({ min_size, jump }),
+      body: JSON.stringify({ penalty, model }),
     });
     if (!response.ok) throw new Error('Failed to tune PELT');
     return response.json();
@@ -198,28 +198,28 @@ export class ApiClient {
   }
 
   async getPlannerMonitoring(): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/planner/monitoring/status`, {
+    const response = await fetch(`${API_BASE}/v1/planner/monitoring/current-state`, {
       headers: this.getHeaders(),
     });
     if (!response.ok) throw new Error('Failed to fetch monitoring status');
     return response.json();
   }
 
-  async getPlannerForecast24h(): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/planner/forecast/24h`, {
+  async getPlannerForecast24h(horizonHours: number = 24): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/forecast/hourly?horizon_hours=${horizonHours}`, {
       headers: this.getHeaders(),
     });
     if (!response.ok) throw new Error('Failed to fetch forecast');
     return response.json();
   }
 
-  async plannerScenario(scenario_params: any): Promise<any> {
-    const response = await fetch(`${API_BASE}/v1/planner/scenarios/simulate`, {
+  async plannerScenario(name: string, attacks: any[], temperature: number, import_export: number): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/planner/scenarios`, {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify(scenario_params),
+      body: JSON.stringify({ name, attacks, temperature, import_export }),
     });
-    if (!response.ok) throw new Error('Failed to simulate scenario');
+    if (!response.ok) throw new Error('Failed to create scenario');
     return response.json();
   }
 

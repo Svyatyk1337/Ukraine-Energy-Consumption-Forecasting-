@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient } from '../lib/api/client';
+ import React, { useState, useEffect } from 'react';
+ import { apiClient } from '../lib/api/client';
 
 export const AnalystPage: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('access_token'));
@@ -13,8 +13,7 @@ export const AnalystPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // PELT tuning
-  const [minSize, setMinSize] = useState(5);
-  const [jump, setJump] = useState(5);
+  const [penalty, setPenalty] = useState(1.0);
   const [peltResult, setPeltResult] = useState<any>(null);
 
   useEffect(() => {
@@ -53,7 +52,7 @@ export const AnalystPage: React.FC = () => {
   const handlePeltTune = async () => {
     try {
       setError(null);
-      const result = await apiClient.analystPeltTune(minSize, jump);
+      const result = await apiClient.analystPeltTune(penalty, 'final_xgb_model');
       setPeltResult(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'PELT tuning failed');
@@ -360,30 +359,16 @@ export const AnalystPage: React.FC = () => {
                     <div className="controls-body">
                       <div className="field">
                         <div className="field-row">
-                          <label className="field-label">min_size</label>
-                          <span className="field-value">{minSize}</span>
+                          <label className="field-label">Penalty</label>
+                          <span className="field-value">{penalty.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
-                          min="1"
-                          max="20"
-                          value={minSize}
-                          onChange={(e) => setMinSize(parseInt(e.target.value))}
-                          className="range-input"
-                        />
-                      </div>
-
-                      <div className="field">
-                        <div className="field-row">
-                          <label className="field-label">jump</label>
-                          <span className="field-value">{jump}</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="1"
-                          max="20"
-                          value={jump}
-                          onChange={(e) => setJump(parseInt(e.target.value))}
+                          min="0.1"
+                          max="10"
+                          step="0.1"
+                          value={penalty}
+                          onChange={(e) => setPenalty(parseFloat(e.target.value))}
                           className="range-input"
                         />
                       </div>

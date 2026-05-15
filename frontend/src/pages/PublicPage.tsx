@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiClient } from '../lib/api/client';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export const PublicPage: React.FC = () => {
   const [overview, setOverview] = useState<any>(null);
@@ -33,7 +34,10 @@ export const PublicPage: React.FC = () => {
     loadPublicData();
   }, []);
 
-  const formatNumber = (n: number) => n.toFixed(2);
+  const formatNumber = (n: any) => {
+    if (typeof n !== 'number') return '—';
+    return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  };
 
   return (
     <div className="public-root">
@@ -81,18 +85,18 @@ export const PublicPage: React.FC = () => {
                   <div className="overview-grid">
                     <div className="card stat-card">
                       <p className="card-label">Середнє енергоспоживання</p>
-                      <p className="stat-value">{formatNumber(overview.avg_consumption)} MWh</p>
-                      <p className="card-sub">за останні 7 днів</p>
+                      <p className="stat-value">{formatNumber(overview.summary?.avg_daily_consumption)}</p>
+                      <p className="card-sub">MWh в день</p>
                     </div>
                     <div className="card stat-card">
                       <p className="card-label">Максимум</p>
-                      <p className="stat-value">{formatNumber(overview.max_consumption)} MWh</p>
-                      <p className="card-sub">пікове значення</p>
+                      <p className="stat-value">{formatNumber(overview.summary?.peak_daily_consumption)}</p>
+                      <p className="card-sub">MWh в день</p>
                     </div>
                     <div className="card stat-card">
                       <p className="card-label">Мінімум</p>
-                      <p className="stat-value">{formatNumber(overview.min_consumption)} MWh</p>
-                      <p className="card-sub">мінімальне значення</p>
+                      <p className="stat-value">{overview.summary?.min_daily_consumption ? formatNumber(overview.summary.min_daily_consumption) : '—'}</p>
+                      <p className="card-sub">MWh в день</p>
                     </div>
                   </div>
                 </section>
@@ -104,27 +108,53 @@ export const PublicPage: React.FC = () => {
                   <h2 className="section-title">Тижневі тренди</h2>
                   <div className="card">
                     <div className="card-inner">
-                      <table className="data-table">
-                        <thead>
-                          <tr>
-                            <th>День</th>
-                            <th>Оспо. (MWh)</th>
-                            <th>Тренд</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {trends.daily_data?.map((d: any, i: number) => (
-                            <tr key={i}>
-                              <td className="td-label">{d.day || `День ${i + 1}`}</td>
-                              <td className="td-value">{formatNumber(d.consumption)}</td>
-                              <td className="td-trend">
-                                {d.change > 0 ? '📈 +' : d.change < 0 ? '📉 ' : '➡️ '}
-                                {Math.abs(d.change).toFixed(1)}%
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      {(trends.series || []).length > 0 ? (
+                        <div style={{ height: '320px', width: '100%', paddingBottom: '0', marginBottom: '40px' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={(trends.series || []).map((d: any) => ({
+                            date: new Date(d.date).toLocaleDateString(),
+                            value: d.value,
+                            fullDate: d.date,
+                          }))}>
+                            <defs>
+                              <linearGradient id="colorTrend" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.8}/>
+                                <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.1}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.15)" />
+                            <XAxis 
+                              dataKey="date" 
+                              stroke="#1a1a18" 
+                              style={{ fontSize: '0.6rem' }}
+                              tick={{ angle: -30, textAnchor: 'end', height: 40, fill: '#1a1a18', fontSize: 9 }}
+                              interval={Math.floor((trends.series || []).length / 8)}
+                            />
+                            <YAxis 
+                              stroke="#1a1a18" 
+                              style={{ fontSize: '0.6rem' }}
+                              tick={{ fill: '#1a1a18', fontSize: 10 }}
+                              tickFormatter={(value) => value.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                            />
+                            <Tooltip
+                              contentStyle={{ background: '#1a1a18', border: '1px solid #333', borderRadius: '8px' }}
+                              formatter={(value: any) => [value.toLocaleString('en-US', { maximumFractionDigits: 0 }), 'Споживання']}
+                              labelStyle={{ color: '#f5f3ef' }}
+                            />
+                            <Line
+                              type="monotone"
+                              dataKey="value"
+                              stroke="#60a5fa"
+                              strokeWidth={2}
+                              dot={false}
+                              isAnimationActive={false}
+                            />
+                          </LineChart>
+                        </ResponsiveContainer>
+                        </div>
+                      ) : (
+                        <p style={{ color: '#999', textAlign: 'center', padding: '2rem' }}>Немає даних для графіка</p>
+                      )}
                     </div>
                   </div>
                 </section>
@@ -136,37 +166,34 @@ export const PublicPage: React.FC = () => {
                   <h2 className="section-title">Сезонні паттерни</h2>
                   <div className="grid-2">
                     <div className="card">
-                      <p className="card-eyebrow">Години доби</p>
+                      <p className="card-eyebrow">Місяці</p>
                       <div className="pattern-bars">
-                        {patterns.hourly_pattern?.map((val: number, idx: number) => (
-                          <div
-                            key={idx}
-                            className="pattern-bar"
-                            style={{
-                              height: `${(val / Math.max(...patterns.hourly_pattern)) * 120}px`,
-                            }}
-                            title={`${idx}:00 → ${formatNumber(val)} MWh`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="card">
-                      <p className="card-eyebrow">Дні тижня</p>
-                      <div className="pattern-bars">
-                        {patterns.daily_pattern?.map((val: number, idx: number) => {
-                          const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+                        {(patterns.monthly || []).map((m: any) => {
+                          const monthNames = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
                           return (
-                            <div key={idx} className="pattern-item">
+                            <div key={m.month} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                               <div
                                 className="pattern-bar"
-                                style={{
-                                  height: `${(val / Math.max(...patterns.daily_pattern)) * 120}px`,
-                                }}
+                                style={{ height: `${(m.value / (Math.max(...(patterns.monthly?.map((x:any)=>x.value) || [1])) || 1)) * 120}px`, width: '28px' }}
+                                title={`${monthNames[m.month - 1]} → ${formatNumber(m.value)} MWh`}
                               />
-                              <span className="pattern-label">{days[idx]}</span>
+                              <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#1a1a18' }}>{monthNames[m.month - 1]}</span>
+                              <span style={{ fontSize: '0.7rem', color: '#666' }}>{(m.value / 1000).toFixed(0)}K</span>
                             </div>
                           );
                         })}
+                      </div>
+                    </div>
+                    <div className="card">
+                      <p className="card-eyebrow">Роки (агрегація)</p>
+                      <div className="pattern-bars">
+                        {(patterns.yearly || []).map((y: any) => (
+                          <div key={y.year} className="pattern-item" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                            <div className="pattern-bar" style={{ height: `${(y.value / (Math.max(...(patterns.yearly?.map((x:any)=>x.value) || [1])) || 1)) * 120}px`, width: '28px' }} />
+                            <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#1a1a18' }}>{y.year}</span>
+                            <span style={{ fontSize: '0.7rem', color: '#666' }}>{(y.value / 1000000).toFixed(1)}M</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -182,19 +209,15 @@ export const PublicPage: React.FC = () => {
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th>Період</th>
+                            <th>Дата</th>
                             <th>Прогноз (MWh)</th>
-                            <th>Довірчий інтервал</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {forecast.forecast_points?.slice(0, 10).map((f: any, i: number) => (
+                          {(forecast.series || []).slice(0, 10).map((f: any, i: number) => (
                             <tr key={i}>
-                              <td className="td-label">{f.period || `Період ${i + 1}`}</td>
+                              <td className="td-label">{new Date(f.date).toLocaleDateString()}</td>
                               <td className="td-value">{formatNumber(f.value)}</td>
-                              <td className="td-ci">
-                                [{formatNumber(f.lower)}, {formatNumber(f.upper)}]
-                              </td>
                             </tr>
                           ))}
                         </tbody>

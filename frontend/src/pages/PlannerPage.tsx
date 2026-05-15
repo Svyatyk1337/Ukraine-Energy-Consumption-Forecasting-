@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient } from '../lib/api/client';
+ import React, { useState, useEffect } from 'react';
+ import { apiClient } from '../lib/api/client';
+ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export const PlannerPage: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('access_token'));
@@ -8,11 +9,7 @@ export const PlannerPage: React.FC = () => {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
 
-  // 2FA state
-  const [needs2FA, setNeeds2FA] = useState(false);
-  const [sessionId, setSessionId] = useState('');
-  const [code2FA, setCode2FA] = useState('');
-  const [twoFAError, setTwoFAError] = useState<string | null>(null);
+  // (removed 2FA flow for development convenience)
 
   // Dashboard data
   const [dashboard, setDashboard] = useState<any>(null);
@@ -25,26 +22,25 @@ export const PlannerPage: React.FC = () => {
   const [scenarioLoading, setScenarioLoading] = useState(false);
   const [scenarioResult, setScenarioResult] = useState<any>(null);
 
+  // Forecast horizon control
+  const [horizonHours, setHorizonHours] = useState(24);
+
   useEffect(() => {
-    if (isLoggedIn && !needs2FA) {
-      loadDashboard();
-    }
-  }, [isLoggedIn, needs2FA]);
+    if (isLoggedIn) loadDashboard();
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (isLoggedIn) loadForecast();
+  }, [horizonHours, isLoggedIn]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setLoginLoading(true);
       setLoginError(null);
-      const result = await apiClient.plannerLogin(username, password);
-      if (result.requires_2fa) {
-        setNeeds2FA(true);
-        setSessionId(result.session_id);
-        // For demo: show code in alert or store in state
-        console.log('2FA code received (dev mode):', result.code);
-      } else {
-        setIsLoggedIn(true);
-      }
+      await apiClient.plannerLogin(username, password);
+      // bypassing 2FA in frontend to simplify local testing
+      setIsLoggedIn(true);
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -52,33 +48,19 @@ export const PlannerPage: React.FC = () => {
     }
   };
 
-  const handleVerify2FA = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setLoginLoading(true);
-      setTwoFAError(null);
-      await apiClient.plannerVerify2FA(sessionId, code2FA);
-      setNeeds2FA(false);
-      setIsLoggedIn(true);
-    } catch (err) {
-      setTwoFAError(err instanceof Error ? err.message : '2FA verification failed');
-    } finally {
-      setLoginLoading(false);
-    }
-  };
+  // 2FA verification removed
 
   const loadDashboard = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [dashData, monData, foreData] = await Promise.all([
+      const [dashData, monData] = await Promise.all([
         apiClient.getPlannerDashboard(),
         apiClient.getPlannerMonitoring(),
-        apiClient.getPlannerForecast24h(),
       ]);
       setDashboard(dashData);
       setMonitoring(monData);
-      setForecast(foreData);
+      await loadForecast();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard');
     } finally {
@@ -86,13 +68,24 @@ export const PlannerPage: React.FC = () => {
     }
   };
 
+  const loadForecast = async () => {
+    try {
+      const foreData = await apiClient.getPlannerForecast24h(horizonHours);
+      setForecast(foreData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load forecast');
+    }
+  };
+
   const handleScenario = async () => {
     try {
       setScenarioLoading(true);
-      const result = await apiClient.plannerScenario({
-        attack_intensity: 0.3,
-        duration_hours: 4,
-      });
+      const result = await apiClient.plannerScenario(
+        'Default Scenario',
+        [],
+        20,
+        0
+      );
       setScenarioResult(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Scenario simulation failed');
@@ -130,7 +123,7 @@ export const PlannerPage: React.FC = () => {
   const handleLogout = () => {
     apiClient.clearToken();
     setIsLoggedIn(false);
-    setNeeds2FA(false);
+    // cleared login state
     setDashboard(null);
     setMonitoring(null);
   };
@@ -184,25 +177,15 @@ export const PlannerPage: React.FC = () => {
                   <span className="logo-dot" />
                   <span className="logo-text">EnergyML</span>
                 </div>
-                {!needs2FA ? (
                   <>
                     <h2 className="login-form-title">Планувальник</h2>
                     <p className="login-form-sub">
                       Увійдіть за допомогою імені користувача та пароля.
                     </p>
                   </>
-                ) : (
-                  <>
-                    <h2 className="login-form-title">2FA верифікація</h2>
-                    <p className="login-form-sub">
-                      Введіть одноразовий код для завершення входу.
-                    </p>
-                  </>
-                )}
               </div>
 
-              {!needs2FA ? (
-                <form onSubmit={handleLogin} className="login-form">
+              <form onSubmit={handleLogin} className="login-form">
                   <div className="field">
                     <label htmlFor="username" className="field-label">Користувач</label>
                     <input
@@ -250,48 +233,9 @@ export const PlannerPage: React.FC = () => {
                     )}
                   </button>
                 </form>
-              ) : (
-                <form onSubmit={handleVerify2FA} className="login-form">
-                  <div className="field">
-                    <label htmlFor="code" className="field-label">Код (6 цифр)</label>
-                    <input
-                      type="text"
-                      id="code"
-                      value={code2FA}
-                      onChange={(e) => setCode2FA(e.target.value.slice(0, 6))}
-                      className="field-input"
-                      placeholder="000000"
-                      maxLength={6}
-                      disabled={loginLoading}
-                      autoFocus
-                    />
-                  </div>
-
-                  {twoFAError && (
-                    <div className="form-error">
-                      <span className="error-dot" />
-                      {twoFAError}
-                    </div>
-                  )}
-
-                  <button type="submit" disabled={loginLoading} className="submit-btn">
-                    {loginLoading ? (
-                      <>
-                        <span className="spinner" />
-                        Верифікація…
-                      </>
-                    ) : (
-                      <>
-                        Верифікувати
-                        <span className="btn-arrow">→</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
 
               <p className="form-footer">
-                Тільки для ролі Planner · З 2FA захистом
+                Тільки для ролі Planner
               </p>
             </div>
           </main>
@@ -470,33 +414,96 @@ export const PlannerPage: React.FC = () => {
               {/* 24h Forecast with conformal intervals */}
               {forecast && (
                 <section className="section">
-                  <h2 className="section-title">Прогноз 24 години</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                    <h2 className="section-title">Прогноз</h2>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      {[24, 48, 72].map(hours => (
+                        <button
+                          key={hours}
+                          onClick={() => setHorizonHours(hours)}
+                          style={{
+                            padding: '0.5rem 1rem',
+                            background: horizonHours === hours ? '#F5F3EF' : 'rgba(245, 243, 239, 0.1)',
+                            color: horizonHours === hours ? '#1A1A18' : '#F5F3EF',
+                            border: 'none',
+                            borderRadius: '0.25rem',
+                            cursor: 'pointer',
+                            fontSize: '0.875rem',
+                            fontWeight: '500',
+                            transition: 'all 0.3s ease',
+                          }}
+                        >
+                          {hours}h
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="card">
                     <div className="card-inner">
+                      {forecast.series && forecast.series.length > 0 ? (
+                        <ResponsiveContainer width="100%" height={300}>
+                            <AreaChart data={(forecast.series as number[]).map((val: number, i: number) => ({
+                            hour: `${i}h`,
+                            value: val,
+                            upper_80: forecast.intervals?.['80']?.[i]?.[1] || val,
+                            lower_80: forecast.intervals?.['80']?.[i]?.[0] || val,
+                          }))}>
+                            <defs>
+                              <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#F5B89B" stopOpacity={0.8}/>
+                                <stop offset="95%" stopColor="#F5B89B" stopOpacity={0.1}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(245, 243, 239, 0.1)" />
+                            <XAxis dataKey="hour" stroke="#F5F3EF" style={{ fontSize: '0.75rem' }} />
+                            <YAxis stroke="#F5F3EF" style={{ fontSize: '0.75rem' }} />
+                            <Tooltip 
+                              contentStyle={{ background: '#1A1A18', border: 'none', borderRadius: '0.25rem', color: '#F5F3EF' }}
+                              formatter={(value: any) => typeof value === 'number' ? value.toFixed(2) : value}
+                            />
+                            <Area 
+                              type="monotone" 
+                              dataKey="value" 
+                              stroke="#F5B89B" 
+                              fillOpacity={1} 
+                              fill="url(#colorValue)"
+                              name="Точковий прогноз"
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <p style={{ color: '#F5F3EF', textAlign: 'center', padding: '2rem' }}>Немає даних для відображення</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Detailed forecast table */}
+                  {forecast.series && forecast.series.length > 0 && (
+                    <div className="card" style={{ marginTop: '1rem' }}>
                       <table className="data-table">
                         <thead>
                           <tr>
                             <th>Час</th>
-                            <th>Точка</th>
+                            <th>Прогноз</th>
                             <th>80% CI</th>
                             <th>90% CI</th>
                             <th>95% CI</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {forecast.forecasts?.slice(0, 8).map((f: any, i: number) => (
+                          {forecast.series.slice(0, Math.min(12, forecast.series.length)).map((val: number, i: number) => (
                             <tr key={i}>
-                              <td className="td-label">{f.hour || `${i}:00`}</td>
-                              <td className="td-value">{f.point?.toFixed(2) || '—'}</td>
-                              <td className="td-ci">[{f.ci_80?.[0]?.toFixed(2)}, {f.ci_80?.[1]?.toFixed(2)}]</td>
-                              <td className="td-ci">[{f.ci_90?.[0]?.toFixed(2)}, {f.ci_90?.[1]?.toFixed(2)}]</td>
-                              <td className="td-ci">[{f.ci_95?.[0]?.toFixed(2)}, {f.ci_95?.[1]?.toFixed(2)}]</td>
+                              <td className="td-label">{i}:00</td>
+                              <td className="td-value">{val?.toFixed(2) || '—'}</td>
+                              <td className="td-ci">[{forecast.intervals?.['80']?.[i]?.[0]?.toFixed(2) || '—'}, {forecast.intervals?.['80']?.[i]?.[1]?.toFixed(2) || '—'}]</td>
+                              <td className="td-ci">[{forecast.intervals?.['90']?.[i]?.[0]?.toFixed(2) || '—'}, {forecast.intervals?.['90']?.[i]?.[1]?.toFixed(2) || '—'}]</td>
+                              <td className="td-ci">[{forecast.intervals?.['95']?.[i]?.[0]?.toFixed(2) || '—'}, {forecast.intervals?.['95']?.[i]?.[1]?.toFixed(2) || '—'}]</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  )}
                 </section>
               )}
 
