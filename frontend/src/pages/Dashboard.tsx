@@ -14,6 +14,10 @@ interface DashboardProps {
 interface HourlyData {
   hour: string;
   value: number;
+  lower_ci_80?: number;
+  upper_ci_80?: number;
+  lower_ci_90?: number;
+  upper_ci_90?: number;
   lower_ci_95: number;
   upper_ci_95: number;
 }
@@ -22,49 +26,53 @@ interface WeeklyData {
   day: string;
   date: string;
   value: number;
+  lower_ci_80?: number;
+  upper_ci_80?: number;
+  lower_ci_90?: number;
+  upper_ci_90?: number;
   lower_ci_95: number;
   upper_ci_95: number;
   delta_percent: number;
 }
 
-const TABS = ["Дашборд", "Погодинно", "Щоденно", "Порівняння", "Експорт"];
+const TABS = ["Дашборд", "Експорт"];
 const CI_LEVELS = [80, 90, 95];
 
 const DEFAULT_HOURLY: HourlyData[] = [
-  { hour: "00", value: 310, lower_ci_95: 292, upper_ci_95: 328 },
-  { hour: "01", value: 295, lower_ci_95: 278, upper_ci_95: 314 },
-  { hour: "02", value: 280, lower_ci_95: 265, upper_ci_95: 297 },
-  { hour: "03", value: 272, lower_ci_95: 256, upper_ci_95: 291 },
-  { hour: "04", value: 268, lower_ci_95: 251, upper_ci_95: 287 },
-  { hour: "05", value: 285, lower_ci_95: 268, upper_ci_95: 303 },
-  { hour: "06", value: 330, lower_ci_95: 311, upper_ci_95: 351 },
-  { hour: "07", value: 395, lower_ci_95: 374, upper_ci_95: 418 },
-  { hour: "08", value: 442, lower_ci_95: 419, upper_ci_95: 467 },
-  { hour: "09", value: 460, lower_ci_95: 436, upper_ci_95: 485 },
-  { hour: "10", value: 475, lower_ci_95: 450, upper_ci_95: 502 },
-  { hour: "11", value: 480, lower_ci_95: 455, upper_ci_95: 507 },
-  { hour: "12", value: 472, lower_ci_95: 447, upper_ci_95: 499 },
-  { hour: "13", value: 465, lower_ci_95: 441, upper_ci_95: 491 },
-  { hour: "14", value: 458, lower_ci_95: 434, upper_ci_95: 484 },
-  { hour: "15", value: 450, lower_ci_95: 427, upper_ci_95: 475 },
-  { hour: "16", value: 440, lower_ci_95: 417, upper_ci_95: 465 },
-  { hour: "17", value: 455, lower_ci_95: 431, upper_ci_95: 481 },
-  { hour: "18", value: 468, lower_ci_95: 443, upper_ci_95: 495 },
-  { hour: "19", value: 452, lower_ci_95: 428, upper_ci_95: 478 },
-  { hour: "20", value: 430, lower_ci_95: 407, upper_ci_95: 455 },
-  { hour: "21", value: 405, lower_ci_95: 383, upper_ci_95: 429 },
-  { hour: "22", value: 375, lower_ci_95: 354, upper_ci_95: 398 },
-  { hour: "23", value: 340, lower_ci_95: 321, upper_ci_95: 361 },
+  { hour: "00", value: 18100, lower_ci_95: 17464, upper_ci_95: 18736 },
+  { hour: "01", value: 18350, lower_ci_95: 17707, upper_ci_95: 18993 },
+  { hour: "02", value: 18620, lower_ci_95: 17968, upper_ci_95: 19272 },
+  { hour: "03", value: 18880, lower_ci_95: 18220, upper_ci_95: 19540 },
+  { hour: "04", value: 19040, lower_ci_95: 18373, upper_ci_95: 19707 },
+  { hour: "05", value: 19310, lower_ci_95: 18635, upper_ci_95: 19985 },
+  { hour: "06", value: 19820, lower_ci_95: 19126, upper_ci_95: 20514 },
+  { hour: "07", value: 20480, lower_ci_95: 19763, upper_ci_95: 21197 },
+  { hour: "08", value: 21040, lower_ci_95: 20304, upper_ci_95: 21776 },
+  { hour: "09", value: 21560, lower_ci_95: 20805, upper_ci_95: 22315 },
+  { hour: "10", value: 21980, lower_ci_95: 21210, upper_ci_95: 22750 },
+  { hour: "11", value: 22150, lower_ci_95: 21374, upper_ci_95: 22926 },
+  { hour: "12", value: 22240, lower_ci_95: 21461, upper_ci_95: 23019 },
+  { hour: "13", value: 22310, lower_ci_95: 21529, upper_ci_95: 23091 },
+  { hour: "14", value: 22420, lower_ci_95: 21634, upper_ci_95: 23206 },
+  { hour: "15", value: 22360, lower_ci_95: 21576, upper_ci_95: 23144 },
+  { hour: "16", value: 22210, lower_ci_95: 21433, upper_ci_95: 22987 },
+  { hour: "17", value: 22140, lower_ci_95: 21365, upper_ci_95: 22915 },
+  { hour: "18", value: 21990, lower_ci_95: 21220, upper_ci_95: 22760 },
+  { hour: "19", value: 21680, lower_ci_95: 20922, upper_ci_95: 22438 },
+  { hour: "20", value: 21290, lower_ci_95: 20544, upper_ci_95: 22036 },
+  { hour: "21", value: 20670, lower_ci_95: 19947, upper_ci_95: 21393 },
+  { hour: "22", value: 19980, lower_ci_95: 19280, upper_ci_95: 20680 },
+  { hour: "23", value: 19240, lower_ci_95: 18566, upper_ci_95: 19914 },
 ];
 
 const DEFAULT_WEEKLY: WeeklyData[] = [
-  { day: "Пн", date: "18.05", value: 412, lower_ci_95: 394, upper_ci_95: 430, delta_percent: 3.2 },
-  { day: "Вт", date: "19.05", value: 398, lower_ci_95: 377, upper_ci_95: 419, delta_percent: -3.4 },
-  { day: "Ср", date: "20.05", value: 425, lower_ci_95: 406, upper_ci_95: 444, delta_percent: 6.8 },
-  { day: "Чт", date: "21.05", value: 440, lower_ci_95: 412, upper_ci_95: 468, delta_percent: 3.5 },
-  { day: "Пт", date: "22.05", value: 419, lower_ci_95: 397, upper_ci_95: 441, delta_percent: -4.8 },
-  { day: "Сб", date: "23.05", value: 380, lower_ci_95: 361, upper_ci_95: 399, delta_percent: -9.3 },
-  { day: "Нд", date: "24.05", value: 365, lower_ci_95: 347, upper_ci_95: 383, delta_percent: -3.9 },
+  { day: "Пн", date: "18.05", value: 452000, lower_ci_95: 438440, upper_ci_95: 465560, delta_percent: 0.0 },
+  { day: "Вт", date: "19.05", value: 439500, lower_ci_95: 426315, upper_ci_95: 452685, delta_percent: -2.8 },
+  { day: "Ср", date: "20.05", value: 447800, lower_ci_95: 434366, upper_ci_95: 461234, delta_percent: 1.9 },
+  { day: "Чт", date: "21.05", value: 455200, lower_ci_95: 441544, upper_ci_95: 468856, delta_percent: 1.7 },
+  { day: "Пт", date: "22.05", value: 443900, lower_ci_95: 430583, upper_ci_95: 457217, delta_percent: -2.5 },
+  { day: "Сб", date: "23.05", value: 421300, lower_ci_95: 408661, upper_ci_95: 433939, delta_percent: -5.1 },
+  { day: "Нд", date: "24.05", value: 414800, lower_ci_95: 402356, upper_ci_95: 427244, delta_percent: -1.5 },
 ];
 
 export default function Dashboard({ user, onLogout }: DashboardProps) {
@@ -74,6 +82,16 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   const [hourlyData, setHourlyData] = useState<HourlyData[]>(DEFAULT_HOURLY);
   const [weeklyData, setWeeklyData] = useState<WeeklyData[]>(DEFAULT_WEEKLY);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const getCiBounds = (value: { lower_ci_80?: number; upper_ci_80?: number; lower_ci_90?: number; upper_ci_90?: number; lower_ci_95: number; upper_ci_95: number }) => {
+    if (ciLevel === 80 && value.lower_ci_80 != null && value.upper_ci_80 != null) {
+      return { lower: value.lower_ci_80, upper: value.upper_ci_80 };
+    }
+    if (ciLevel === 90 && value.lower_ci_90 != null && value.upper_ci_90 != null) {
+      return { lower: value.lower_ci_90, upper: value.upper_ci_90 };
+    }
+    return { lower: value.lower_ci_95, upper: value.upper_ci_95 };
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 80);
@@ -132,12 +150,10 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     const cw = W - PAD.left - PAD.right;
     const ch = H - PAD.top - PAD.bottom;
 
-    const factor = ciLevel === 80 ? 0.6 : ciLevel === 90 ? 0.8 : 1.0;
-
-    const allVals = hourlyData.flatMap((d) => [
-      d.lower_ci_95 * factor + d.value * (1 - factor),
-      d.upper_ci_95 * factor + d.value * (1 - factor),
-    ]);
+    const allVals = hourlyData.flatMap((d) => {
+      const bounds = getCiBounds(d);
+      return [bounds.lower, bounds.upper];
+    });
     const minV = Math.min(...allVals) - 10;
     const maxV = Math.max(...allVals) + 10;
 
@@ -167,14 +183,14 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     // CI band
     ctx.beginPath();
     hourlyData.forEach((d, i) => {
-      const lo = d.lower_ci_95 * factor + d.value * (1 - factor);
+      const lo = getCiBounds(d).lower;
       const x = xScale(i);
       const y = yScale(lo);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     for (let i = hourlyData.length - 1; i >= 0; i--) {
       const d = hourlyData[i];
-      const hi = d.upper_ci_95 * factor + d.value * (1 - factor);
+      const hi = getCiBounds(d).upper;
       ctx.lineTo(xScale(i), yScale(hi));
     }
     ctx.closePath();
@@ -185,9 +201,8 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     ["lo", "hi"].forEach((side) => {
       ctx.beginPath();
       hourlyData.forEach((d, i) => {
-        const raw = side === "lo"
-          ? d.lower_ci_95 * factor + d.value * (1 - factor)
-          : d.upper_ci_95 * factor + d.value * (1 - factor);
+        const bounds = getCiBounds(d);
+        const raw = side === "lo" ? bounds.lower : bounds.upper;
         const x = xScale(i);
         const y = yScale(raw);
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
@@ -248,12 +263,42 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     });
   };
 
+  const downloadBlob = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportCSV = (data: any[], filename: string) => {
+    if (!data || data.length === 0) return;
+    const keys = Object.keys(data[0]);
+    const header = keys.join(",") + "\n";
+    const rows = data.map((row) => keys.map((k) => `${row[k] ?? ""}`).join(",")).join("\n");
+    const csv = header + rows;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    downloadBlob(blob, filename);
+  };
+
+  const exportJSON = (payload: any, filename: string) => {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    downloadBlob(blob, filename);
+  };
+
   const initials = (user.email || "?").slice(0, 2).toUpperCase();
   const displayName = user.email;
   const displayRole = user.role === "admin" ? "Адміністратор" : "Користувач";
-  const today = hourlyData[Math.min(9, hourlyData.length - 1)];
-  const ciW = today.upper_ci_95 - today.lower_ci_95;
+  const currentHour = new Date().getHours();
+  const today = hourlyData[Math.min(currentHour, hourlyData.length - 1)];
   const dailySum = hourlyData.reduce((sum, d) => sum + d.value, 0);
+  const numberFmt = new Intl.NumberFormat("uk-UA");
+  const selectedHourlyBounds = getCiBounds(today);
+  const nextHour = (currentHour + 1) % 24;
+  const currentWindow = `${String(currentHour).padStart(2, "0")}:00–${String(nextHour).padStart(2, "0")}:00`;
 
   return (
     <div style={S.root}>
@@ -322,10 +367,10 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
           <div style={S.metrics}>
             {[
-              { label: "Прогноз зараз", val: `${today.value}`, unit: " МВт·год", sub: "09:00–10:00", accent: true },
-              { label: `Інтервал ${ciLevel}%`, val: `±${Math.round(ciW / 2)}`, unit: " МВт·год", sub: `${today.lower_ci_95}–${today.upper_ci_95} МВт·год`, accent: false },
+              { label: `Прогноз на ${String(currentHour).padStart(2, "0")}:00`, val: numberFmt.format(today.value), unit: " МВт·год", sub: currentWindow, accent: true },
+              { label: `Інтервал ${ciLevel}%`, val: `±${numberFmt.format(Math.round((selectedHourlyBounds.upper - selectedHourlyBounds.lower) / 2))}`, unit: " МВт·год", sub: `${numberFmt.format(selectedHourlyBounds.lower)}–${numberFmt.format(selectedHourlyBounds.upper)} МВт·год`, accent: false },
               { label: "MAE моделі", val: "137.46", unit: " МВт·год", sub: "тестовий набір", accent: false },
-              { label: "Прогноз на добу", val: `${dailySum}`, unit: " МВт·год", sub: "сума 24 год", accent: false },
+              { label: "Прогноз на добу", val: numberFmt.format(dailySum), unit: " МВт·год", sub: "сума 24 год", accent: false },
             ].map((m, i) => (
               <div key={i} style={{ ...S.metricCard, ...(m.accent ? S.metricAccent : {}) }}>
                 <div style={S.metricLabel}>{m.label}</div>
@@ -342,7 +387,8 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
             ))}
           </div>
 
-          <div style={S.mainGrid}>
+          {tab === 0 && (
+            <div style={S.mainGrid}>
             <div style={S.chartCard}>
               <div style={S.chartHead}>
                 <div>
@@ -373,7 +419,8 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               <div style={S.weekRows}>
                 {weeklyData.map((d, i) => {
                   const isToday = i === 0;
-                  const ciHalf = Math.round(((d.upper_ci_95 - d.lower_ci_95) / 2) * (ciLevel === 80 ? 0.6 : ciLevel === 90 ? 0.8 : 1));
+                  const bounds = getCiBounds(d);
+                  const ciHalf = Math.round((bounds.upper - bounds.lower) / 2);
                   return (
                     <div key={i} style={{ ...S.weekRow, ...(isToday ? S.weekRowToday : {}) }}>
                       <div style={S.weekDay}>
@@ -386,13 +433,13 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                         <div
                           style={{
                             ...S.weekBarFill,
-                            width: `${((d.value - 300) / 200) * 100}%`,
+                            width: `${Math.max(0, Math.min(100, ((d.value - 180000) / 300000) * 100))}%`,
                             background: isToday ? "#EA9328" : "#2a2a2a",
                           }}
                         />
                       </div>
-                      <div style={S.weekVal}>{d.value}</div>
-                      <div style={S.weekCi}>±{ciHalf}</div>
+                      <div style={S.weekVal}>{numberFmt.format(d.value)}</div>
+                      <div style={S.weekCi}>±{numberFmt.format(ciHalf)}</div>
                       <div style={{
                         ...S.weekDelta,
                         color: d.delta_percent > 0 ? "#6DB56D" : "#e07070",
@@ -404,7 +451,22 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 })}
               </div>
             </div>
-          </div>
+            </div>
+          )}
+
+          {tab === 1 && (
+            <div style={{ display: "flex", gap: 16, flexDirection: "column" }}>
+              <div style={S.exportCard}>
+                <h3 style={{ margin: 0, marginBottom: 8 }}>Експорт прогнозів</h3>
+                <p style={{ margin: 0, color: "#888", marginBottom: 12 }}>Експортуйте погодинні або щоденні прогнози у CSV або JSON.</p>
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button style={S.exportBtn} onClick={() => exportCSV(hourlyData, "hourly_forecast.csv")}>Експорт CSV (погодинні)</button>
+                    <button style={S.exportBtn} onClick={() => exportCSV(weeklyData, "weekly_forecast.csv")}>Експорт CSV (щоденні)</button>
+                  <button style={S.exportBtn} onClick={() => exportJSON({ hourly: hourlyData, weekly: weeklyData }, "forecasts.json")}>Експорт JSON (всі)</button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -551,6 +613,21 @@ const S: Record<string, React.CSSProperties> = {
   weekVal: { fontWeight: 600, textAlign: "center" },
   weekCi: { fontSize: "11px", color: "#666", textAlign: "center" },
   weekDelta: { fontWeight: 600, textAlign: "right" },
+  exportCard: {
+    background: "rgba(255,255,255,0.02)",
+    border: "0.5px solid rgba(255,255,255,0.06)",
+    borderRadius: "10px",
+    padding: "16px",
+  },
+  exportBtn: {
+    background: "#EA9328",
+    color: "#0e0e0f",
+    border: "none",
+    padding: "8px 12px",
+    borderRadius: "8px",
+    cursor: "pointer",
+    fontWeight: 600,
+  },
 };
 
 const css = `
