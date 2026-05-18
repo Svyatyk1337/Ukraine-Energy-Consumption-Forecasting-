@@ -18,10 +18,9 @@ class SeedUser:
 
 
 DEFAULT_USERS = (
-    SeedUser("alice", "Alice Operator", None, "operator", "operatorpass"),
-    SeedUser("bob", "Bob Analyst", "bob@energy.local", "analyst", "analystpass"),
-    SeedUser("carol", "Carol Researcher", "carol@energy.local", "researcher", "researchpass"),
-    SeedUser("diana", "Diana Planner", "diana@energy.local", "planner", "plannerpass"),
+    SeedUser("alice", "Alice", None, "user", "alice_pass"),
+    SeedUser("bob", "Bob", "bob@energy.local", "user", "bob_pass"),
+    SeedUser("admin", "Admin", "admin@energy.local", "admin", "admin_pass"),
 )
 
 

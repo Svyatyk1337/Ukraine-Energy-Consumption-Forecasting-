@@ -58,7 +58,18 @@ def _daily() -> pd.Series:
 
 
 def _points(series: pd.Series, value_name: str = "value") -> list[dict[str, Any]]:
-    return [{"date": pd.Timestamp(idx).isoformat(), value_name: float(value)} for idx, value in series.dropna().items()]
+    result = []
+    for idx, value in series.items():
+        if pd.isna(value):
+            continue
+        try:
+            fval = float(value)
+            if np.isnan(fval) or np.isinf(fval):
+                continue
+            result.append({"date": pd.Timestamp(idx).isoformat(), value_name: fval})
+        except (ValueError, OverflowError):
+            continue
+    return result
 
 
 def _forecast_linear(series: pd.Series, periods: int, freq: str) -> pd.Series:
@@ -79,8 +90,10 @@ def _conformal_band(predictions: pd.Series, series: pd.Series, quantile: float =
         residual_width = float(series.std(ddof=0) or 1.0)
     else:
         residual_width = float(residuals.quantile(quantile))
-    lower = predictions - residual_width
-    upper = predictions + residual_width
+    
+    # Ensure no NaN values in predictions before creating bands
+    lower = (predictions - residual_width).fillna(0)
+    upper = (predictions + residual_width).fillna(0)
     return {"lower": _points(lower), "upper": _points(upper)}
 
 
@@ -186,7 +199,16 @@ def regime_features(threshold: float = 0.15) -> dict[str, Any]:
     regime = regime.copy()
     regime["jump_flag"] = (regime["regime_mean_deviation"].abs() > threshold * max(_daily().mean(), 1.0)).astype(int)
     regime["drawdown_flag"] = (regime["drawdown_days"].fillna(0) > 3).astype(int)
-    return {"threshold": threshold, "summary": regime[["jump_flag", "drawdown_flag"]].sum().to_dict(), "series": regime.reset_index().to_dict(orient="records")}
+    # Replace NaN with 0 before converting to dict to avoid JSON serialization errors
+    regime_clean = regime[["jump_flag", "drawdown_flag"]].fillna(0)
+    series_data = regime_clean.reset_index().to_dict(orient="records")
+    # Ensure no NaN values remain
+    for record in series_data:
+        for key, value in record.items():
+            if isinstance(value, float) and np.isnan(value):
+                record[key] = 0
+    
+    return {"threshold": threshold, "summary": regime_clean.sum().to_dict(), "series": series_data}
 
 
 def causal_impact(attack_id: int | None = None, horizon_days: int = 7) -> dict[str, Any]:

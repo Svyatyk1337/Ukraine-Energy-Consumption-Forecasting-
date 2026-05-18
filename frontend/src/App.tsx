@@ -1,52 +1,41 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import { LoginPage } from './pages/LoginPage';
-import { PlaygroundPage } from './pages/PlaygroundPage';
-import { PublicPage } from './pages/PublicPage';
-import { AnalystPage } from './pages/AnalystPage';
-import { PlannerPage } from './pages/PlannerPage';
-import { PortalNavigationPage } from './pages/PortalNavigationPage';
-import { useAuth } from './hooks/useAuth';
+import { useState } from "react";
+import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
+import Dashboard from "./pages/Dashboard";
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+type Screen = "landing" | "login" | "dashboard";
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-lg text-gray-600">Завантаження...</p>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
-};
+interface User {
+  email: string;
+  role: string;
+  token: string;
+}
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<PortalNavigationPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/public" element={<PublicPage />} />
-          <Route path="/analyst" element={<AnalystPage />} />
-          <Route path="/planner" element={<PlannerPage />} />
-          <Route
-            path="/playground"
-            element={
-              <ProtectedRoute>
-                <PlaygroundPage />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  );
+  const [screen, setScreen] = useState<Screen>("landing");
+  const [user, setUser] = useState<User | null>(null);
+
+  const handleLoginSuccess = (u: User) => {
+    setUser(u);
+    setScreen("dashboard");
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setScreen("landing");
+  };
+
+  if (screen === "landing") {
+    return <LandingPage onLogin={() => setScreen("login")} />;
+  }
+
+  if (screen === "login") {
+    return <LoginPage onSuccess={handleLoginSuccess} />;
+  }
+
+  if (screen === "dashboard" && user) {
+    return <Dashboard user={user} onLogout={handleLogout} />;
+  }
+
+  return null;
 }

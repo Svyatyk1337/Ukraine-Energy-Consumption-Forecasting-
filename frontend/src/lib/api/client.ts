@@ -160,6 +160,119 @@ export class ApiClient {
     return response.json();
   }
 
+  // Analyst Data APIs
+  async getAnalystHourlyData(delayHours: number = 24, limit: number = 10000): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/data/hourly?delay_hours=${delayHours}&limit=${limit}`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch hourly data');
+    const json = await response.json();
+    // Map backend response { series: [...] } to expected { data: [...] }
+    return {
+      data: (json.series || []).map((item: any) => ({
+        timestamp: item.date,
+        amount: item.value,
+      })),
+    };
+  }
+
+  async getAnalystAttacks(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/data/attacks`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch attacks');
+    const json = await response.json();
+    // Map backend response { events: [...] } to expected { attacks: [...] }
+    return {
+      attacks: (json.events || []).map((item: any) => ({
+        id: item.event_id || item.id,
+        timestamp: item.timestamp,
+        severity: item.severity,
+        label: item.label || 'Attack',
+      })),
+    };
+  }
+
+  async getAnalystInfrastructureDamage(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/data/infrastructure-damage`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch infrastructure damage');
+    return response.json();
+  }
+
+  async getAnalystRegimeFeatures(threshold: number = 0.15): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/analysis/regime-features?threshold=${threshold}`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch regime features');
+    return response.json();
+  }
+
+  async getAnalystCausalImpact(attackId: number | null = null, horizonDays: number = 7): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/analysis/causal-impact`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ attack_id: attackId, horizon_days: horizonDays }),
+    });
+    if (!response.ok) throw new Error('Failed to analyze causal impact');
+    return response.json();
+  }
+
+  async getAnalystForecasts1d(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/forecast/1d`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch 1d forecast');
+    const json = await response.json();
+    // Map backend response { point: [...] } to expected { forecasts: [...] }
+    return {
+      forecasts: (json.point || []).map((item: any) => ({
+        timestamp: item.date || item.timestamp,
+        forecast: item.value || item.forecast,
+      })),
+    };
+  }
+
+  async getAnalystForecasts7d(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/forecast/7d`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch 7d forecast');
+    const json = await response.json();
+    // Map backend response { point: [...] } to expected { forecasts: [...] }
+    return {
+      forecasts: (json.point || []).map((item: any) => ({
+        timestamp: item.date || item.timestamp,
+        forecast: item.value || item.forecast,
+      })),
+    };
+  }
+
+  async getAnalystConformalForecasts(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/forecast/conformal-80`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch conformal forecast');
+    return response.json();
+  }
+
+  async getAnalystFeatureImportance(): Promise<any> {
+    const response = await fetch(`${API_BASE}/v1/analyst/analysis/feature-importance`, {
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch feature importance');
+    const json = await response.json();
+    // Map backend response { series: [...] } to bar chart format
+    return {
+      top_features: (json.series || []).map((item: any) => ({
+        name: item.feature || item.name,
+        importance: item.importance || item.value,
+        feature: item.feature || item.name,
+      })),
+    };
+  }
+
   // Planner API
   async plannerLogin(username: string, password: string): Promise<any> {
     const response = await fetch(`${API_BASE}/v1/planner/auth/login`, {
