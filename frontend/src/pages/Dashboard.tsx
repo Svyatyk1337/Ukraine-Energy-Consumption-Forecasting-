@@ -324,7 +324,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
             {[
               { label: "Прогноз зараз", val: `${today.value}`, unit: " МВт·год", sub: "09:00–10:00", accent: true },
               { label: `Інтервал ${ciLevel}%`, val: `±${Math.round(ciW / 2)}`, unit: " МВт·год", sub: `${today.lower_ci_95}–${today.upper_ci_95} МВт·год`, accent: false },
-              { label: "MAE моделі", val: "14.3", unit: " МВт·год", sub: "XGBoost · hourly", accent: false },
+              { label: "MAE моделі", val: "137.46", unit: " МВт·год", sub: "тестовий набір", accent: false },
               { label: "Прогноз на добу", val: `${dailySum}`, unit: " МВт·год", sub: "сума 24 год", accent: false },
             ].map((m, i) => (
               <div key={i} style={{ ...S.metricCard, ...(m.accent ? S.metricAccent : {}) }}>
