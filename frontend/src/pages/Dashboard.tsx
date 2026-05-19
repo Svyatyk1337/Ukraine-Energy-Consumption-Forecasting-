@@ -131,7 +131,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
   useEffect(() => {
     drawChart();
-  }, [mounted, ciLevel, hourlyData]);
+  }, [mounted, ciLevel, hourlyData, tab]);
 
   const drawChart = () => {
     const canvas = canvasRef.current;
