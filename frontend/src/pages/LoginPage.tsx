@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
 
 interface LoginPageProps {
-  onSuccess: (user: { email: string; role: string; token: string }) => void;
+  onSuccess: (user: { email: string; fullName: string; role: string; token: string }) => void;
 }
 
 export default function LoginPage({ onSuccess }: LoginPageProps) {
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,18 +25,29 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
       setError("Заповніть усі поля");
       return;
     }
+
+    if (mode === "register" && !fullName) {
+      setError("Вкажіть ім'я та прізвище");
+      return;
+    }
+
     setError("");
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:8000/v1/auth/token", {
+      const endpoint = mode === "register" ? "http://localhost:8000/v1/auth/register" : "http://localhost:8000/v1/auth/token";
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(
+          mode === "register"
+            ? { username, password, full_name: fullName, email: email || null }
+            : { username, password },
+        ),
       });
 
       if (!response.ok) {
-        setError("Невірне ім'я користувача або пароль");
+        setError(mode === "register" ? "Не вдалося створити акаунт" : "Невірне ім'я користувача або пароль");
         setLoading(false);
         return;
       }
@@ -55,6 +69,7 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
       const userData = await userResponse.json();
       onSuccess({
         email: userData.email || userData.username,
+        fullName: userData.full_name || userData.fullName || userData.username,
         role: userData.role,
         token,
       });
@@ -67,6 +82,12 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
 
   const handleKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") handleSubmit();
+  };
+
+  const toggleMode = () => {
+    setMode(mode === "login" ? "register" : "login");
+    setError("");
+    setVisible(false);
   };
 
   return (
@@ -126,13 +147,31 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
           }}
         >
           <div style={styles.cardHead}>
-            <h2 style={styles.cardTitle}>Увійти</h2>
-            <p style={styles.cardSub}>Доступ до прогнозів та аналітики</p>
+            <h2 style={styles.cardTitle}>{mode === "login" ? "Увійти" : "Реєстрація"}</h2>
+            <p style={styles.cardSub}>
+              {mode === "login" ? "Доступ до прогнозів та аналітики" : "Створіть акаунт для доступу до системи"}
+            </p>
           </div>
 
           <div style={styles.fields}>
+            {mode === "register" && (
+              <div style={styles.fieldGroup}>
+                <label style={styles.label}>Ім&apos;я та прізвище</label>
+                <input
+                  style={styles.input}
+                  type="text"
+                  placeholder="Іван Петренко"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  onKeyDown={handleKey}
+                  className="ef-input"
+                  autoComplete="name"
+                />
+              </div>
+            )}
+
             <div style={styles.fieldGroup}>
-              <label style={styles.label}>Користувач</label>
+              <label style={styles.label}>Ім'я користувача</label>
               <input
                 style={styles.input}
                 type="text"
@@ -145,10 +184,25 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
               />
             </div>
 
+            {mode === "register" && (
+              <div style={styles.fieldGroup}>
+                <label style={styles.label}>Email</label>
+                <input
+                  style={styles.input}
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={handleKey}
+                  className="ef-input"
+                  autoComplete="email"
+                />
+              </div>
+            )}
+
             <div style={styles.fieldGroup}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <label style={styles.label}>Пароль</label>
-                <a href="#" style={styles.forgot}>Забули пароль?</a>
               </div>
               <div style={{ position: "relative" }}>
                 <input
@@ -190,20 +244,18 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
             >
               {loading ? (
                 <span style={styles.spinner} className="spinner" />
-              ) : (
+              ) : mode === "login" ? (
                 "Увійти →"
+              ) : (
+                "Зареєструватися →"
               )}
+            </button>
+
+            <button type="button" style={styles.switchBtn} onClick={toggleMode} className="switch-btn">
+              {mode === "login" ? "Ще немає акаунта? Зареєструватися" : "Вже є акаунт? Увійти"}
             </button>
           </div>
 
-          <div style={styles.footer}>
-            Немає доступу?{" "}
-            <a href="#" style={styles.footerLink}>Запитати у адміністратора</a>
-          </div>
-
-          <div style={styles.demoHint}>
-            демо: alice/alice_pass, bob/bob_pass, admin/admin_pass
-          </div>
         </div>
       </div>
     </div>
@@ -344,6 +396,15 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: ".01em",
     transition: "background .2s",
   },
+  switchBtn: {
+    width: "100%",
+    background: "transparent",
+    border: "none",
+    color: "#EA9328",
+    fontSize: "13px",
+    cursor: "pointer",
+    padding: "4px 0 0",
+  },
   spinner: {
     width: "16px",
     height: "16px",
@@ -352,22 +413,13 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: "50%",
     display: "inline-block",
   },
-  forgot: { fontSize: "12px", color: "#555", textDecoration: "none" },
-  footer: { fontSize: "12px", color: "#444", textAlign: "center" as const },
-  footerLink: { color: "#EA9328", textDecoration: "none" },
-  demoHint: {
-    fontSize: "11px",
-    color: "#333",
-    textAlign: "center" as const,
-    fontFamily: "monospace",
-    letterSpacing: ".02em",
-  },
 };
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
   .ef-input:focus { border-color: #EA9328 !important; }
   .submit-btn:hover { background: #f5a84a !important; }
+  .switch-btn:hover { text-decoration: underline; }
   .spinner { animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 `;

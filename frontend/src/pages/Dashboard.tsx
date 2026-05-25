@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 
 interface User {
   email: string;
+  fullName: string;
   role: string;
   token: string;
 }
@@ -290,7 +291,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   };
 
   const initials = (user.email || "?").slice(0, 2).toUpperCase();
-  const displayName = user.email;
+  const displayName = user.fullName || user.email;
   const displayRole = user.role === "admin" ? "Адміністратор" : "Користувач";
   const currentHour = new Date().getHours();
   const today = hourlyData[Math.min(currentHour, hourlyData.length - 1)];

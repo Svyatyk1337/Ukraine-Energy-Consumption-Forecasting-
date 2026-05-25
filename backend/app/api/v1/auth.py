@@ -5,10 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.concurrency import run_in_threadpool
 
 from ...core.config import settings
+from ...core.security import get_password_hash
 from ...core.security import create_access_token, verify_password
-from ...db import fetch_user_by_username, get_connection
+from ...db import fetch_user_by_username, get_connection, insert_user
 from ...dependencies import get_current_user
-from ...schemas.auth import LoginRequest, Token, User, UserInDB
+from ...schemas.auth import LoginRequest, RegisterRequest, Token, User, UserInDB
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
@@ -50,6 +51,41 @@ async def login_for_access_token(
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.username, "role": user.role}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
+async def register_user(
+    payload: RegisterRequest, connection: sqlite3.Connection = Depends(get_connection)
+):
+    existing = await run_in_threadpool(get_user, payload.username, connection)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User already exists",
+        )
+
+    try:
+        created_row = await run_in_threadpool(
+            insert_user,
+            connection,
+            username=payload.username,
+            full_name=payload.full_name,
+            email=payload.email,
+            hashed_password=get_password_hash(payload.password),
+            role="user",
+        )
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User already exists",
+        ) from exc
+
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": created_row["username"], "role": created_row["role"]},
+        expires_delta=access_token_expires,
     )
     return {"access_token": access_token, "token_type": "bearer"}
 

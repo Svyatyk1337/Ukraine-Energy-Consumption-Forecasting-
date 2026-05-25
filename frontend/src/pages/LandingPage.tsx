@@ -133,7 +133,7 @@ export default function LandingPage({ onLogin }: { onLogin: () => void }) {
           }}
         >
           <div style={styles.chartHeader}>
-            <span style={styles.chartTitle}>Зразок прогнозу (демо)</span>
+            <span style={styles.chartTitle}>Зразок прогнозу</span>
             <span style={styles.chartLock}>🔒 повний доступ після входу</span>
           </div>
           <div style={styles.canvasWrap}>

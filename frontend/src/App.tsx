@@ -7,6 +7,7 @@ type Screen = "landing" | "login" | "dashboard";
 
 interface User {
   email: string;
+  fullName: string;
   role: string;
   token: string;
 }
